@@ -1,64 +1,81 @@
 # Отчёт 5/5 — структура репозитория и документация проекта
 
-Дата среза: 26.11.2026. Проект: **Matchmaker** — платформа поиска команд для
-проектов и хакатонов.
+Срез подготовлен 1 декабря 2026 года по текущему содержимому backend-репозитория.
+Спринт 5 проходил 26 октября — 8 ноября 2026 года. Документ описывает найденные
+артефакты и состояние репозитория на дату проверки; он не заменяет историю Jira,
+скриншоты доски, подтверждение преподавателю в Google Drive или командную
+проверку.
 
-## Документация как код
+## Результат по требованиям
 
-| Требование | Артефакт | Проверка |
+| Требование | Артефакт | Статус на дату проверки |
 | --- | --- | --- |
-| Общая навигация | [`docs/README.md`](../README.md) | относительные ссылки открываются в GitHub |
-| Участие в разработке | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | есть ветки, PR, DoD и review |
-| Контракт API | [`api/openapi.yaml`](../../api/openapi.yaml) | сравнивается с `/openapi.json` FastAPI |
-| Архитектурные решения | [`docs/adr/`](../adr/) | ADR-0001, ADR-0002 |
-| C4 | [`docs/c4/`](../c4/) | исходники PlantUML и SVG-представления |
-| Данные | [`docs/database.md`](../database.md), [`docs/uml/schema.puml`](../uml/schema.puml) | PostgreSQL-схема и ERD |
-| Развёртывание | [`docs/deployment.md`](../deployment.md), [`deploy/`](../../deploy/) | Docker Compose, `.env.example`, health-check |
-| Релизы | [`docs/release-plan.md`](../release-plan.md), [`CHANGELOG.md`](../../CHANGELOG.md) | этапы и факт изменений |
+| Понятный README: назначение, быстрый запуск, навигация | [`README.md`](../../README.md) | Готов: описаны FastAPI/chat-service и отдельный frontend-репозиторий. |
+| Правила работы команды | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | Готов как командное соглашение; Jira-статусы и фактические worklog всё ещё должны обновляться командой. |
+| Структура репозитория и документация | [`docs/README.md`](../README.md) | Готова навигация по артефактам backend и внешнему frontend. |
+| Контракт REST API | [`api/openapi.yaml`](../../api/openapi.yaml) | Экспортирован из FastAPI; YAML валиден, 53 маршрута, включая `POST /matches/{match_id}/chat-send-access`, добавлены DTO и примеры ошибок/запросов. |
+| Архитектурные решения | [`ADR-0001`](../adr/ADR-0001-technology-stack.md), [`ADR-0002`](../adr/ADR-0002-modular-monolith.md) | Содержат стек и сравнение вариантов, включая отказоустойчивость и последствия выбора. |
+| C4 уровни 1 и 2 | [`C4 source и SVG`](../c4/) | Исходники и переносимые SVG показывают текущие границы и незавершённые связи клиентов. |
+| Схема базы данных | [`database.md`](../database.md), [`ERD source`](../uml/schema.puml), [`ERD SVG`](../uml/schema.svg) | SVG строится по SQLAlchemy metadata и миграции chat-service; базы показаны отдельно. |
+| Развёртывание | [`deployment.md`](../deployment.md), [`Docker Compose`](../../deploy/docker-compose.yml) | Инструкции и Compose обновлены; Docker CLI в среде проверки отсутствует, поэтому сборка контейнеров не подтверждена. |
+| Трассировка требований | [`traceability.md`](../requirements/traceability.md) | Указывает реальные модули/проверки и незавершённые интеграции. |
+| Изменения и план релизов | [`CHANGELOG`](../../CHANGELOG.md), [`release plan`](../release-plan.md) | Содержат факт отдельно от плана; версии в таблице не означают, что опубликованы GitHub-релизы. |
 
-## Состав и ответственность команды
+## Фактическая структура репозиториев
 
-| Участник | Роль | Подтверждённый вклад |
+```text
+matchmaker-backend-new/       # backend-репозиторий
+├── core-api/                 # FastAPI, SQLAlchemy, Alembic, тесты
+├── chat-service/             # Node.js/Fastify, HTTP/WebSocket и своя БД
+├── deploy/                   # Docker Compose и пример env
+├── api/                      # версия OpenAPI в YAML
+└── docs/                     # ADR, C4, ERD, планы, отчёты
+
+matchmaker-frontend/          # отдельный GitHub-репозиторий
+├── web/                      # React + TypeScript + Vite
+└── ios/                      # Kotlin Multiplatform / Compose
+```
+
+Web и мобильный код не выдаются за часть backend-репозитория. В текущем Web
+подключены auth и GET каталога проектов; профиль сохраняется как локальный
+черновик. Страница/клиент чата присутствуют, но `VITE_CHAT_WS_URL` в frontend
+указывает на другой host/route, чем Compose chat-service, поэтому чат ещё не
+подтверждён end-to-end. Chat-service имеет собственные HTTP/WebSocket-маршруты,
+миграцию PostgreSQL и тесты. Загрузка аватара backend не реализована.
+
+## Проверки и ограничения доказательств
+
+В рамках подготовки этой версии: backend — 66 passed, 4 skipped; chat-service —
+24 passed, 6 skipped; YAML OpenAPI и Compose читаются парсером, OpenAPI содержит
+53 маршрута. Ruff для двух экспортных скриптов прошёл. React- и iOS-код не
+менялись в документационных PR; frontend PR меняет только ссылку в README.
+Android/iOS сборка, реальный `docker compose config/up` и сетевой запуск на
+второй машине не подтверждены: Docker CLI отсутствует в среде проверки.
+
+Для сдачи отдельно приложить фактический скриншот Jira для нужного спринта и
+недельных Scrum meeting-ов; заполнять story points, время план/факт и метрики
+можно только по реальным карточкам и worklog. Скриншоты не создаются из макета.
+Папка командных документов: [Google Drive — Matchmaker](https://drive.google.com/drive/u/0/folders/1Amm7irYx93f7Hjw_lVNumPYQJOZDVs1Z).
+
+## Что завершить перед окончательной сдачей
+
+| Действие | Ответственный | Срок-ориентир |
 | --- | --- | --- |
-| Егор Барташевич | Lead Backend / DevOps | FastAPI, PostgreSQL/миграции, JWT, OpenAPI, deploy, health, тесты и документация. Commits `0db7533`, `e89bbda`, `fd478dd`, `0d8ffb7` и др. |
-| Роман Онисимов (`onissya`) | Web Frontend | React layout/auth/profile/catalog, responsive UI, планы реализации. Commits `d6cf2c7`, `0d8b9aa`, `c667288`, `30a286d`, `32c20f5`, `7a02a78`, `3bc1db6`, `98e4454`. |
-| Алина Цыбулькина | iOS/KMP / QA | KMP экраны, auth-модели и тесты; позднее — frontend API/profile/catalog. Commit `8ce515f`, merge `62ea…`; в отдельном frontend-репозитории — `93fddd9` и последующие. |
-| Вероника Соболь | UI/UX / Technical Writer | Макеты и UI-требования в Figma/Drive. Прямой Git-коммит под этим именем не найден, поэтому код ей не приписывается. |
+| Исправить `VITE_CHAT_WS_URL` на URL/route запущенного chat-service и провести браузерный тест с двумя участниками | Рома + Егор | 2 декабря 2026 года |
+| Запустить `docker compose config/up`, проверить три health URL и регистрацию на чистом PostgreSQL | Егор | 3 декабря 2026 года или до первой проверки на компьютере с Docker |
+| Получить ревью и merge обоих документационных PR | Рома или Алина как reviewer | до 3 декабря 2026 года |
+| Приложить оригинальные недельные скриншоты Jira и сверить метрики с реальными SP/worklog | Team Lead | перед загрузкой в Moodle; точный срок Moodle в материалах не указан |
 
-В истории есть merge PR от Романа (`c50735c`) и merge изменений Алины
-(`62ea…`). Для каждого следующего PR применяется правило из CONTRIBUTING:
-автор описывает ручную проверку, минимум один reviewer проверяет контракт и
-Definition of Done до merge.
+## Текст ответа для Moodle
 
-## Структура репозитория
+> Групповой отчёт 5/5: в backend-репозитории оформлена документация проекта в
+> формате Docs as Code. Она включает краткий README и инструкцию запуска,
+> CONTRIBUTING, OpenAPI-контракт, ADR по стеку и архитектуре, C4 и схему данных,
+> инструкции Docker Compose, трассировку требований и план релизов. Web/iOS
+> находятся в отдельном frontend-репозитории. Статус каждого артефакта и
+> ограничения проверки перечислены в приложенном отчёте. Jira-скриншоты и
+> командные метрики необходимо приложить из реальной доски.
 
-```
-matchmaker-backend-new/
-├── core-api/        FastAPI, SQLAlchemy, Alembic, pytest, OpenAPI runtime
-├── frontend/web/    React + TypeScript web-клиент и тесты
-├── chat-service/    Node.js WebSocket group-chat MVP и протокольные тесты
-├── api/             статическая OpenAPI-спецификация
-├── deploy/          Compose и пример окружения
-├── docs/            архитектура, БД, C4, ADR, планы, отчёты
-└── start-demo.ps1   локальный запуск демонстрации
-```
-
-## Как воспроизвести проверку
-
-```powershell
-cd core-api; python -m pytest -q
-cd ../frontend/web; npm test; npm run build
-cd ../../chat-service; npm test
-```
-
-Запуск и сетевые переменные описаны в [`docs/deployment.md`](../deployment.md).
-Документ не утверждает, что функции без endpoint/теста готовы: file-avatar,
-личные сообщения и постоянная история чата остаются в Product Backlog.
-
-## Текст для Moodle
-
-> Групповой отчёт 5/5: документация проекта хранится в репозитории в формате
-> Docs as Code. Она включает README, CONTRIBUTING, OpenAPI, ADR, C4, схему БД,
-> развёртывание, план релизов и CHANGELOG. Ссылки приведены в данном документе.
-> Вклад участников подтверждён историей Git; пункты, не реализованные в коде,
-> не отмечены как выполненные.
+Ссылки на исходники: [backend](https://github.com/BartashevichEgor/matchmaker-backend),
+[frontend](https://github.com/BartashevichEgor/matchmaker-frontend),
+[папка документации команды в Drive](https://drive.google.com/drive/u/0/folders/1Amm7irYx93f7Hjw_lVNumPYQJOZDVs1Z).

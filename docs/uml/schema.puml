@@ -1,22 +1,185 @@
 @startuml
+title Matchmaker — ERD (PostgreSQL)
 hide circle
 skinparam linetype ortho
-entity users { * id : bigint <<PK>>\n--\nusername : string <<UQ>>\nemail : string <<UQ>>\nhashed_password : string\nis_verified : bool }
-entity profiles { * id : bigint <<PK>>\n--\nuser_id : bigint <<FK>>\nrole_id : bigint <<FK>> }
-entity skills { * id : bigint <<PK>>\n--\nname : string <<UQ>> }
-entity profile_skills { * profile_id : bigint <<PK, FK>>\n* skill_id : bigint <<PK, FK>>\nlevel : int }
-entity projects { * id : bigint <<PK>>\n--\nowner_id : bigint <<FK>>\ntitle : string\nstatus : string }
-entity project_skills { * project_id : bigint <<PK, FK>>\n* skill_id : bigint <<PK, FK>>\nweight : int }
-entity swipes { * id : bigint <<PK>>\n--\nproject_id : bigint <<FK>>\ncandidate_id : bigint <<FK>>\ndecision : string }
-entity matches { * id : bigint <<PK>>\n--\nproject_id : bigint <<FK>>\ncandidate_id : bigint <<FK>> }
-users ||--|| profiles
-profiles ||--o{ profile_skills
-skills ||--o{ profile_skills
-users ||--o{ projects : owns
-projects ||--o{ project_skills
-skills ||--o{ project_skills
-projects ||--o{ swipes
-users ||--o{ swipes
-projects ||--o{ matches
-users ||--o{ matches
+skinparam packageStyle rectangle
+
+package "Core API database" {
+  entity users {
+    * id : bigint <<PK>>
+    --
+    username : varchar(50) <<UQ>>
+    email : varchar(254) <<UQ>>
+    hashed_password : varchar(255)
+    is_active : boolean
+    is_verified : boolean
+    onboarding_mode : varchar(20)
+    created_at : timestamptz
+  }
+  entity profiles {
+    * id : bigint <<PK>>
+    --
+    user_id : bigint <<FK,UQ>>
+    role_id : bigint <<FK>>
+    first_name : varchar(80)
+    last_name : varchar(80)
+    bio : text
+    visibility : varchar(20)
+    work_format : varchar(20)
+  }
+  entity roles {
+    * id : bigint <<PK>>
+    --
+    name : varchar(80) <<UQ>>
+  }
+  entity skills {
+    * id : bigint <<PK>>
+    --
+    name : varchar(80) <<UQ>>
+  }
+  entity profile_skills {
+    * profile_id : bigint <<PK,FK>>
+    * skill_id : bigint <<PK,FK>>
+    --
+    level : integer (1..5)
+  }
+  entity projects {
+    * id : bigint <<PK>>
+    --
+    owner_id : bigint <<FK>>
+    title : varchar(150)
+    description : text
+    status : varchar(20)
+    visibility : varchar(20)
+    kind : varchar(20)
+    work_format : varchar(20)
+  }
+  entity project_skills {
+    * project_id : bigint <<PK,FK>>
+    * skill_id : bigint <<PK,FK>>
+    --
+    weight : integer (1..5)
+  }
+  entity project_roles {
+    * project_id : bigint <<PK,FK>>
+    * role_id : bigint <<PK,FK>>
+  }
+  entity saved_profiles {
+    * user_id : bigint <<PK,FK>>
+    * target_user_id : bigint <<PK,FK>>
+    --
+    created_at : timestamptz
+  }
+  entity saved_projects {
+    * user_id : bigint <<PK,FK>>
+    * project_id : bigint <<PK,FK>>
+    --
+    created_at : timestamptz
+  }
+  entity swipes {
+    * id : bigint <<PK>>
+    --
+    project_id : bigint <<FK>>
+    candidate_id : bigint <<FK>>
+    actor_id : bigint <<FK>>
+    direction : varchar(30)
+    decision : varchar(10)
+  }
+  entity matches {
+    * id : bigint <<PK>>
+    --
+    project_id : bigint <<FK>>
+    candidate_id : bigint <<FK>>
+    created_at : timestamptz
+    UQ(project_id,candidate_id)
+  }
+  entity project_members {
+    * project_id : bigint <<PK,FK>>
+    * user_id : bigint <<PK,FK>>
+    --
+    joined_at : timestamptz
+  }
+  entity notifications {
+    * id : bigint <<PK>>
+    --
+    recipient_id : bigint <<FK>>
+    type : varchar(30)
+    payload : json
+    event_key : varchar(160) <<UQ>>
+    read_at : timestamptz?
+  }
+  entity email_codes {
+    * user_id : bigint <<PK,FK>>
+    * purpose : varchar(20) <<PK>>
+    --
+    digest : varchar(64)
+    expires_at : bigint
+    attempts : integer
+  }
+  entity refresh_sessions {
+    * id : varchar(64) <<PK>>
+    --
+    user_id : bigint <<FK>>
+    expires_at : bigint
+    revoked : boolean
+    last_used_at : timestamptz?
+  }
+
+  users ||--|| profiles : owns
+  roles ||--o{ profiles : specialization
+  profiles ||--o{ profile_skills
+  skills ||--o{ profile_skills
+  users ||--o{ projects : owns
+  projects ||--o{ project_skills
+  skills ||--o{ project_skills
+  projects ||--o{ project_roles
+  roles ||--o{ project_roles
+  users ||--o{ saved_profiles : saves
+  users ||--o{ saved_profiles : target
+  users ||--o{ saved_projects : saves
+  projects ||--o{ saved_projects
+  projects ||--o{ swipes
+  users ||--o{ swipes : candidate_or_actor
+  projects ||--o{ matches
+  users ||--o{ matches : candidate
+  projects ||--o{ project_members
+  users ||--o{ project_members
+  users ||--o{ notifications : receives
+  users ||--o{ email_codes
+  users ||--o{ refresh_sessions
+}
+
+package "Chat service database (separate PostgreSQL database)" {
+  entity conversation {
+    * id : text <<PK>>
+    --
+    match_id : bigint <<UQ, external>>
+    created_at : timestamptz
+  }
+  entity message {
+    * id : bigserial <<PK>>
+    --
+    conversation_id : text <<FK>>
+    sender_user_id : bigint <<external>>
+    client_message_id : varchar(128)
+    body : varchar(4000)
+    created_at : timestamptz
+    UQ(sender_user_id,client_message_id)
+  }
+  entity conversation_read_state {
+    * conversation_id : text <<PK,FK>>
+    * user_id : bigint <<PK,external>>
+    --
+    last_read_message_id : bigint <<FK>>
+    last_read_at : timestamptz
+  }
+  conversation ||--o{ message
+  conversation ||--o{ conversation_read_state
+  message ||--o{ conversation_read_state : last_read_message
+}
+
+note bottom of conversation
+  match_id and user IDs refer to core-api data.
+  They are checked through the core API; there is no cross-database FK.
+end note
 @enduml
