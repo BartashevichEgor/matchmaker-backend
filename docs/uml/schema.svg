@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1810" viewBox="0 0 1900 1810">
+<rect width="100%" height="100%" fill="#17090d"/>
+<style>text{font-family:Segoe UI,Arial,sans-serif}.title{font-size:30px;font-weight:700;fill:#f6e5ad}.subtitle{font-size:15px;fill:#d7bca2}.section{font-size:20px;font-weight:700;fill:#f6e5ad}.table{fill:#fff6de;stroke:#e6c46f;stroke-width:2}.head{fill:#790b18}.name{font-size:16px;font-weight:700;fill:#fff6de}.field{font-family:Consolas,monospace;font-size:12px;fill:#342024}.edge{fill:none;stroke:#d69c63;stroke-width:1.6;opacity:.72}</style>
+<text x="50" y="48" class="title">MATCHMAKER · ER diagram</text>
+<text x="50" y="76" class="subtitle">Core API schema from SQLAlchemy metadata; chat schema from its SQL migration. Separate databases; cross-database IDs are not foreign keys.</text>
+<text x="50" y="106" class="section">Core API database · PostgreSQL</text>
+<path class="edge" d="M 1620.0 310 L 1620.0 217.5 L 1165.0 217.5 L 1165.0 125"/>
+<path class="edge" d="M 255.0 630 L 255.0 377.5 L 1165.0 377.5 L 1165.0 125"/>
+<path class="edge" d="M 710.0 630 L 710.0 377.5 L 255.0 377.5 L 255.0 125"/>
+<path class="edge" d="M 710.0 630 L 710.0 377.5 L 1165.0 377.5 L 1165.0 125"/>
+<path class="edge" d="M 1165.0 630 L 1165.0 377.5 L 1165.0 377.5 L 1165.0 125"/>
+<path class="edge" d="M 1620.0 630 L 1620.0 377.5 L 1165.0 377.5 L 1165.0 125"/>
+<path class="edge" d="M 255.0 950 L 255.0 537.5 L 1165.0 537.5 L 1165.0 125"/>
+<path class="edge" d="M 255.0 950 L 255.0 537.5 L 1165.0 537.5 L 1165.0 125"/>
+<path class="edge" d="M 710.0 950 L 710.0 697.5 L 1165.0 697.5 L 1165.0 445"/>
+<path class="edge" d="M 710.0 950 L 710.0 537.5 L 1165.0 537.5 L 1165.0 125"/>
+<path class="edge" d="M 1165.0 950 L 1165.0 537.5 L 710.0 537.5 L 710.0 125"/>
+<path class="edge" d="M 1165.0 950 L 1165.0 697.5 L 710.0 697.5 L 710.0 445"/>
+<path class="edge" d="M 1620.0 950 L 1620.0 537.5 L 1165.0 537.5 L 1165.0 125"/>
+<path class="edge" d="M 1620.0 950 L 1620.0 697.5 L 1165.0 697.5 L 1165.0 445"/>
+<path class="edge" d="M 255.0 1270 L 255.0 857.5 L 1165.0 857.5 L 1165.0 445"/>
+<path class="edge" d="M 255.0 1270 L 255.0 697.5 L 255.0 697.5 L 255.0 125"/>
+<path class="edge" d="M 710.0 1270 L 710.0 697.5 L 710.0 697.5 L 710.0 125"/>
+<path class="edge" d="M 710.0 1270 L 710.0 857.5 L 1165.0 857.5 L 1165.0 445"/>
+<path class="edge" d="M 1165.0 1270 L 1165.0 697.5 L 1165.0 697.5 L 1165.0 125"/>
+<path class="edge" d="M 1165.0 1270 L 1165.0 857.5 L 1165.0 857.5 L 1165.0 445"/>
+<path class="edge" d="M 1620.0 1270 L 1620.0 697.5 L 1165.0 697.5 L 1165.0 125"/>
+<path class="edge" d="M 1620.0 1270 L 1620.0 857.5 L 1165.0 857.5 L 1165.0 445"/>
+<path class="edge" d="M 1620.0 1270 L 1620.0 697.5 L 1165.0 697.5 L 1165.0 125"/>
+<rect class="table" x="50" y="120" width="410" height="88" rx="9"/>
+<path class="head" d="M 59 120 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="65" y="145">roles</text>
+<text class="field" x="64" y="178">id: bigint [PK]</text>
+<text class="field" x="64" y="197">name: varchar(80) [UQ]</text>
+<rect class="table" x="505" y="120" width="410" height="88" rx="9"/>
+<path class="head" d="M 514 120 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="520" y="145">skills</text>
+<text class="field" x="519" y="178">id: bigint [PK]</text>
+<text class="field" x="519" y="197">name: varchar(80) [UQ]</text>
+<rect class="table" x="960" y="120" width="410" height="240" rx="9"/>
+<path class="head" d="M 969 120 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="975" y="145">users</text>
+<text class="field" x="974" y="178">id: bigint [PK]</text>
+<text class="field" x="974" y="197">username: varchar(50) [UQ]</text>
+<text class="field" x="974" y="216">email: varchar(254) [UQ]</text>
+<text class="field" x="974" y="235">hashed_password: varchar(255)</text>
+<text class="field" x="974" y="254">is_active: boolean</text>
+<text class="field" x="974" y="273">is_verified: boolean</text>
+<text class="field" x="974" y="292">is_admin: boolean</text>
+<text class="field" x="974" y="311">token_version: integer</text>
+<text class="field" x="974" y="330">onboarding_mode: varchar(20)</text>
+<text class="field" x="974" y="349">created_at: datetime</text>
+<rect class="table" x="1415" y="120" width="410" height="145" rx="9"/>
+<path class="head" d="M 1424 120 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="1430" y="145">email_codes</text>
+<text class="field" x="1429" y="178">user_id: bigint [PK,FK]</text>
+<text class="field" x="1429" y="197">purpose: varchar(20) [PK]</text>
+<text class="field" x="1429" y="216">digest: varchar(64)</text>
+<text class="field" x="1429" y="235">expires_at: bigint</text>
+<text class="field" x="1429" y="254">attempts: integer</text>
+<rect class="table" x="50" y="440" width="410" height="183" rx="9"/>
+<path class="head" d="M 59 440 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="65" y="465">notifications</text>
+<text class="field" x="64" y="498">id: bigint [PK]</text>
+<text class="field" x="64" y="517">recipient_id: bigint [FK]</text>
+<text class="field" x="64" y="536">type: varchar(30)</text>
+<text class="field" x="64" y="555">payload: json</text>
+<text class="field" x="64" y="574">event_key: varchar(160)</text>
+<text class="field" x="64" y="593">created_at: datetime</text>
+<text class="field" x="64" y="612">read_at: datetime?</text>
+<rect class="table" x="505" y="440" width="410" height="278" rx="9"/>
+<path class="head" d="M 514 440 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="520" y="465">profiles</text>
+<text class="field" x="519" y="498">id: bigint [PK]</text>
+<text class="field" x="519" y="517">user_id: bigint [FK,UQ]</text>
+<text class="field" x="519" y="536">first_name: varchar(80)</text>
+<text class="field" x="519" y="555">last_name: varchar(80)</text>
+<text class="field" x="519" y="574">bio: text</text>
+<text class="field" x="519" y="593">birth_date: date?</text>
+<text class="field" x="519" y="612">github_url: varchar(300)?</text>
+<text class="field" x="519" y="631">experience: text</text>
+<text class="field" x="519" y="650">interests: text</text>
+<text class="field" x="519" y="669">role_id: bigint? [FK]</text>
+<text class="field" x="519" y="688">visibility: varchar(20)</text>
+<text class="field" x="519" y="707">work_format: varchar(20)</text>
+<rect class="table" x="960" y="440" width="410" height="297" rx="9"/>
+<path class="head" d="M 969 440 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="975" y="465">projects</text>
+<text class="field" x="974" y="498">id: bigint [PK]</text>
+<text class="field" x="974" y="517">owner_id: bigint [FK]</text>
+<text class="field" x="974" y="536">title: varchar(150)</text>
+<text class="field" x="974" y="555">description: text</text>
+<text class="field" x="974" y="574">status: varchar(20)</text>
+<text class="field" x="974" y="593">created_at: datetime</text>
+<text class="field" x="974" y="612">updated_at: datetime</text>
+<text class="field" x="974" y="631">visibility: varchar(20)</text>
+<text class="field" x="974" y="650">kind: varchar(20)</text>
+<text class="field" x="974" y="669">work_format: varchar(20)</text>
+<text class="field" x="974" y="688">commitment: varchar(20)</text>
+<text class="field" x="974" y="707">website_url: varchar(300)?</text>
+<text class="field" x="974" y="726">logo_url: varchar(300)?</text>
+<rect class="table" x="1415" y="440" width="410" height="240" rx="9"/>
+<path class="head" d="M 1424 440 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="1430" y="465">refresh_sessions</text>
+<text class="field" x="1429" y="498">id: varchar(64) [PK]</text>
+<text class="field" x="1429" y="517">user_id: bigint [FK]</text>
+<text class="field" x="1429" y="536">expires_at: bigint</text>
+<text class="field" x="1429" y="555">revoked: boolean</text>
+<text class="field" x="1429" y="574">created_at: datetime</text>
+<text class="field" x="1429" y="593">last_used_at: datetime?</text>
+<text class="field" x="1429" y="612">revoked_at: datetime?</text>
+<text class="field" x="1429" y="631">revocation_reason: varchar(50)?</text>
+<text class="field" x="1429" y="650">user_agent: varchar(300)?</text>
+<text class="field" x="1429" y="669">client_ip_hash: varchar(64)?</text>
+<rect class="table" x="50" y="760" width="410" height="107" rx="9"/>
+<path class="head" d="M 59 760 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="65" y="785">saved_profiles</text>
+<text class="field" x="64" y="818">user_id: bigint [PK,FK]</text>
+<text class="field" x="64" y="837">target_user_id: bigint [PK,FK]</text>
+<text class="field" x="64" y="856">created_at: datetime</text>
+<rect class="table" x="505" y="760" width="410" height="126" rx="9"/>
+<path class="head" d="M 514 760 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="520" y="785">matches</text>
+<text class="field" x="519" y="818">id: bigint [PK]</text>
+<text class="field" x="519" y="837">project_id: bigint [FK]</text>
+<text class="field" x="519" y="856">candidate_id: bigint [FK]</text>
+<text class="field" x="519" y="875">created_at: datetime</text>
+<rect class="table" x="960" y="760" width="410" height="107" rx="9"/>
+<path class="head" d="M 969 760 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="975" y="785">profile_skills</text>
+<text class="field" x="974" y="818">profile_id: bigint [PK,FK]</text>
+<text class="field" x="974" y="837">skill_id: bigint [PK,FK]</text>
+<text class="field" x="974" y="856">level: integer</text>
+<rect class="table" x="1415" y="760" width="410" height="107" rx="9"/>
+<path class="head" d="M 1424 760 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="1430" y="785">project_members</text>
+<text class="field" x="1429" y="818">project_id: bigint [PK,FK]</text>
+<text class="field" x="1429" y="837">user_id: bigint [PK,FK]</text>
+<text class="field" x="1429" y="856">joined_at: datetime</text>
+<rect class="table" x="50" y="1080" width="410" height="88" rx="9"/>
+<path class="head" d="M 59 1080 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="65" y="1105">project_roles</text>
+<text class="field" x="64" y="1138">project_id: bigint [PK,FK]</text>
+<text class="field" x="64" y="1157">role_id: bigint [PK,FK]</text>
+<rect class="table" x="505" y="1080" width="410" height="107" rx="9"/>
+<path class="head" d="M 514 1080 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="520" y="1105">project_skills</text>
+<text class="field" x="519" y="1138">project_id: bigint [PK,FK]</text>
+<text class="field" x="519" y="1157">skill_id: bigint [PK,FK]</text>
+<text class="field" x="519" y="1176">weight: integer</text>
+<rect class="table" x="960" y="1080" width="410" height="107" rx="9"/>
+<path class="head" d="M 969 1080 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="975" y="1105">saved_projects</text>
+<text class="field" x="974" y="1138">user_id: bigint [PK,FK]</text>
+<text class="field" x="974" y="1157">project_id: bigint [PK,FK]</text>
+<text class="field" x="974" y="1176">created_at: datetime</text>
+<rect class="table" x="1415" y="1080" width="410" height="183" rx="9"/>
+<path class="head" d="M 1424 1080 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="1430" y="1105">swipes</text>
+<text class="field" x="1429" y="1138">id: bigint [PK]</text>
+<text class="field" x="1429" y="1157">project_id: bigint [FK]</text>
+<text class="field" x="1429" y="1176">candidate_id: bigint [FK]</text>
+<text class="field" x="1429" y="1195">actor_id: bigint [FK]</text>
+<text class="field" x="1429" y="1214">direction: varchar(30)</text>
+<text class="field" x="1429" y="1233">decision: varchar(10)</text>
+<text class="field" x="1429" y="1252">created_at: datetime</text>
+<text x="50" y="1444" class="section">Chat service database · separate PostgreSQL database</text>
+<rect class="table" x="100" y="1470" width="410" height="107" rx="9"/>
+<path class="head" d="M 109 1470 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="115" y="1495">conversation</text>
+<text class="field" x="114" y="1528">id: text [PK]</text>
+<text class="field" x="114" y="1547">match_id: bigint [unique, external]</text>
+<text class="field" x="114" y="1566">created_at: timestamptz</text>
+<rect class="table" x="700" y="1470" width="410" height="183" rx="9"/>
+<path class="head" d="M 709 1470 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="715" y="1495">message</text>
+<text class="field" x="714" y="1528">id: bigserial [PK]</text>
+<text class="field" x="714" y="1547">conversation_id: text [FK]</text>
+<text class="field" x="714" y="1566">sender_user_id: bigint [external]</text>
+<text class="field" x="714" y="1585">client_message_id: varchar(128)</text>
+<text class="field" x="714" y="1604">body: varchar(4000)</text>
+<text class="field" x="714" y="1623">created_at: timestamptz</text>
+<text class="field" x="714" y="1642">UQ(sender_user_id, client_message_id)</text>
+<rect class="table" x="1300" y="1470" width="410" height="126" rx="9"/>
+<path class="head" d="M 1309 1470 h 392 a 9 9 0 0 1 9 9 v 31 h -410 v -31 a 9 9 0 0 1 9 -9"/>
+<text class="name" x="1315" y="1495">conversation_read_state</text>
+<text class="field" x="1314" y="1528">conversation_id: text [PK,FK]</text>
+<text class="field" x="1314" y="1547">user_id: bigint [PK, external]</text>
+<text class="field" x="1314" y="1566">last_read_message_id: bigint [FK]</text>
+<text class="field" x="1314" y="1585">last_read_at: timestamptz</text>
+<text x="100" y="1710" class="subtitle">match_id and user_id refer to core-api records and are authorization-checked over HTTP; no cross-database foreign key exists.</text>
+</svg>

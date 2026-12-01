@@ -1,96 +1,43 @@
-# Matchmaker Backend
+# Matchmaker — backend
 
-Backend-only repository for the Matchmaker API: FastAPI, PostgreSQL/SQLite,
-JWT authentication, profiles, projects, recommendations, swipes and matches.
-The web and mobile clients live in the separate `matchmaker-frontend`
-repository. The persisted chat service is planned for Backend Phase 4 and is
-not part of this cleanup baseline.
+## Что это
 
-## Requirements
+Учебный проект для подбора участников в проектные команды. Этот репозиторий
+содержит FastAPI API и сервер чата. React Web и iOS/KMP находятся в отдельном
+[репозитории frontend](https://github.com/BartashevichEgor/matchmaker-frontend).
+Документация проекта централизована в `docs/` этого backend-репозитория.
 
-- Python 3.13+
-- Docker Desktop for the Compose workflow
-- PowerShell on Windows for the examples below
+## Как запустить
 
-## Local API
+Требуются Python 3.13+ и Node.js 24+ для чата. Для полного серверного стенда
+нужен Docker Desktop.
 
-Run these commands from the repository root:
+Быстрый локальный запуск API (SQLite):
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r core-api/requirements-dev.txt
 Copy-Item core-api/.env.example core-api/.env
-```
-
-Set a random `JWT_SECRET` of at least 32 characters in `core-api/.env`, then
-start the API from `core-api`:
-
-```powershell
+# В core-api/.env задайте JWT_SECRET длиной не менее 32 символов.
 Set-Location core-api
 ..\.venv\Scripts\python.exe -m app.cli bootstrap
 ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Without `DATABASE_URL`, local development uses SQLite. For PostgreSQL, Redis
-and SMTP/Mailpit settings, configure `core-api/.env` explicitly.
-
-Useful endpoints:
-
-- API metadata: `http://127.0.0.1:8000/`
-- Swagger: `http://127.0.0.1:8000/docs`
-- OpenAPI: `http://127.0.0.1:8000/openapi.json`
-- Liveness: `http://127.0.0.1:8000/ping`
-- Readiness: `http://127.0.0.1:8000/health`
-
-## Docker Compose
-
-Copy `.env.example` to `.env` at the repository root and replace the example
-database password and JWT secret with local-only random values:
+Для контейнерного backend-стенда скопируйте `deploy/.env.example` в `.env`,
+задайте случайные пароли и запустите из корня:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item deploy/.env.example .env
 docker compose --env-file .env -f deploy/docker-compose.yml up --build -d --wait
-docker compose --env-file .env -f deploy/docker-compose.yml ps
-docker compose --env-file .env -f deploy/docker-compose.yml logs backend
-docker compose -f deploy/docker-compose.yml down
 ```
 
-Compose starts PostgreSQL, Redis, Mailpit and FastAPI. Mailpit is available at
-`http://127.0.0.1:8025`. `docker compose down -v` also deletes the database
-and Mailpit volumes; use it only when that data is no longer needed.
+Frontend запускается из соседнего репозитория по его README. Swagger UI API:
+`http://127.0.0.1:8000/docs`.
 
-## Database and migrations
+## Где узнать больше
 
-From `core-api`:
-
-```powershell
-..\.venv\Scripts\python.exe -m alembic upgrade head
-..\.venv\Scripts\python.exe -m alembic check
-```
-
-Read [database documentation](docs/database.md) before changing the schema.
-Every schema change requires an Alembic migration; do not reset a shared
-database.
-
-## Tests and lint
-
-From `core-api`:
-
-```powershell
-..\.venv\Scripts\python.exe -m pytest -q
-..\.venv\Scripts\python.exe -m ruff check .
-..\.venv\Scripts\python.exe -m ruff format --check .
-```
-
-The test suite uses isolated SQLite by default. PostgreSQL-specific checks are
-available through `python -m scripts.test_postgres` when a test database is
-configured.
-
-## Documentation
-
-- [API contract](core-api/docs/api.md)
-- [Database](docs/database.md)
-- [Deployment](docs/deployment.md)
-- [Documentation index](docs/README.md)
-- [Backend phase plans](docs/plans/)
-- [Contributing](CONTRIBUTING.md)
+- [Оглавление документации](docs/README.md)
+- [Спецификация API](api/openapi.yaml)
+- [Развёртывание](docs/deployment.md)
+- [Правила разработки и Pull Request](CONTRIBUTING.md)

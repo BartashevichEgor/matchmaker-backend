@@ -1,15 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="570" viewBox="0 0 1160 570" role="img" aria-label="C4 container diagram for Matchmaker">
-  <style>text{font-family:Arial,sans-serif;fill:#14213d}.title{font-size:28px;font-weight:bold}.label{font-size:18px;font-weight:bold}.body{font-size:14px}.client{fill:#fff4d6;stroke:#b57619;stroke-width:2}.api{fill:#e9f3ff;stroke:#2878b5;stroke-width:2}.data{fill:#e8f7e9;stroke:#2e8b57;stroke-width:2}.chat{fill:#f8eafa;stroke:#9a58a3;stroke-width:2}.line{stroke:#555;stroke-width:2;marker-end:url(#arrow)}</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="1450" height="900" viewBox="0 0 1450 900" role="img" aria-label="Matchmaker C4 container diagram">
+  <style>text{font-family:Arial,sans-serif;fill:#14213d}.title{font-size:30px;font-weight:bold}.label{font-size:18px;font-weight:bold}.body{font-size:14px}.client{fill:#fff4d6;stroke:#b57619;stroke-width:2}.api{fill:#e9f3ff;stroke:#2878b5;stroke-width:2}.data{fill:#e8f7e9;stroke:#2e8b57;stroke-width:2}.chat{fill:#f8eafa;stroke:#9a58a3;stroke-width:2}.infra{fill:#f1f1f1;stroke:#777;stroke-width:2}.line{stroke:#555;stroke-width:2;marker-end:url(#arrow)}.planned{stroke-dasharray:8 6}</style>
   <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#555"/></marker></defs>
-  <text x="35" y="45" class="title">Matchmaker — C4: Containers</text>
-  <rect x="40" y="220" width="180" height="115" rx="8" class="client"/><text x="90" y="265" class="label">Web client</text><text x="62" y="292" class="body">React + TypeScript</text><text x="62" y="314" class="body">Vite / браузер</text>
-  <rect x="40" y="385" width="180" height="115" rx="8" class="client"/><text x="88" y="430" class="label">KMP client</text><text x="61" y="457" class="body">Android / iOS</text>
-  <rect x="395" y="195" width="225" height="150" rx="8" class="api"/><text x="454" y="240" class="label">Core API</text><text x="423" y="267" class="body">FastAPI / SQLAlchemy</text><text x="422" y="289" class="body">JWT, REST, OpenAPI</text><text x="444" y="311" class="body">health, outbox</text>
-  <rect x="395" y="400" width="225" height="105" rx="8" class="chat"/><text x="439" y="442" class="label">Chat service</text><text x="421" y="469" class="body">Node.js / WebSocket</text><text x="428" y="490" class="body">group-chat MVP</text>
-  <rect x="815" y="220" width="220" height="115" rx="8" class="data"/><text x="878" y="265" class="label">PostgreSQL</text><text x="850" y="292" class="body">users, profiles, skills,</text><text x="862" y="314" class="body">projects, matches</text>
-  <line x1="220" y1="275" x2="395" y2="270" class="line"/><text x="277" y="252" class="body">HTTPS/JSON</text>
-  <line x1="220" y1="442" x2="395" y2="290" class="line"/><text x="256" y="385" class="body">HTTPS/JSON</text>
-  <line x1="220" y1="450" x2="395" y2="450" class="line"/><text x="268" y="432" class="body">WebSocket</text>
-  <line x1="620" y1="270" x2="815" y2="275" class="line"/><text x="683" y="252" class="body">SQL</text>
-  <text x="35" y="545" class="body">Исходник: c4-container.puml. Личные сообщения и file-avatar storage — план, не контейнеры текущего MVP.</text>
+  <text x="38" y="48" class="title">Matchmaker — C4: Containers · Level 2</text>
+  <rect x="30" y="110" width="230" height="120" rx="10" class="client"/><text x="85" y="150" class="label">React Web</text><text x="54" y="180" class="body">React 18 · TypeScript · Vite</text><text x="54" y="205" class="body">auth + GET projects; profile local</text>
+  <rect x="30" y="300" width="230" height="120" rx="10" class="client"/><text x="95" y="340" class="label">KMP client</text><text x="54" y="370" class="body">Kotlin · Compose · Ktor</text><text x="54" y="395" class="body">separate frontend repository</text>
+  <rect x="365" y="105" width="270" height="155" rx="10" class="api"/><text x="455" y="145" class="label">Core API</text><text x="390" y="176" class="body">Python 3.13 · FastAPI</text><text x="390" y="200" class="body">REST · JWT · OpenAPI</text><text x="390" y="230" class="body">profiles · projects · matching</text>
+  <rect x="365" y="320" width="270" height="155" rx="10" class="chat"/><text x="450" y="360" class="label">Chat service</text><text x="390" y="391" class="body">Node.js 24 · Fastify</text><text x="390" y="415" class="body">HTTP + WebSocket · private history</text><text x="390" y="445" class="body">client URL/route mismatch</text>
+  <rect x="740" y="105" width="240" height="125" rx="10" class="data"/><text x="790" y="150" class="label">Core PostgreSQL</text><text x="765" y="180" class="body">users · profiles · projects</text><text x="765" y="205" class="body">matches · notifications</text>
+  <rect x="740" y="320" width="240" height="125" rx="10" class="data"/><text x="785" y="365" class="label">Chat PostgreSQL</text><text x="765" y="395" class="body">conversations · messages</text><text x="765" y="420" class="body">read state</text>
+  <rect x="1090" y="105" width="220" height="100" rx="10" class="infra"/><text x="1160" y="145" class="label">Redis 7</text><text x="1120" y="175" class="body">rate limits</text>
+  <rect x="1090" y="265" width="220" height="100" rx="10" class="infra"/><text x="1150" y="305" class="label">Mailpit / SMTP</text><text x="1120" y="335" class="body">email verification</text>
+  <line x1="260" y1="160" x2="365" y2="160" class="line"/><text x="267" y="143" class="body">REST auth</text>
+  <line x1="260" y1="360" x2="365" y2="220" class="line"/><text x="273" y="283" class="body">REST</text>
+  <line x1="260" y1="340" x2="365" y2="220" class="line"/><text x="278" y="329" class="body">mobile REST</text>
+  <line x1="635" y1="165" x2="740" y2="165" class="line"/><text x="673" y="148" class="body">SQL</text>
+  <line x1="635" y1="380" x2="740" y2="380" class="line"/><text x="673" y="363" class="body">SQL</text>
+  <path d="M 600 105 L 600 82 L 1200 82 L 1200 105" class="line"/><text x="845" y="77" class="body">Redis · rate limits</text>
+  <path d="M 600 260 L 600 500 L 1200 500 L 1200 365" class="line"/><text x="835" y="493" class="body">SMTP</text>
+  <line x1="500" y1="320" x2="500" y2="260" class="line"/><text x="514" y="295" class="body">access check</text>
+  <line x1="260" y1="190" x2="365" y2="390" class="line planned"/><text x="275" y="318" class="body">WebSocket: fix URL</text>
+  <text x="38" y="565" class="label">Current boundary</text><text x="38" y="594" class="body">Web auth and GET project catalog are connected. Profile editing still uses a local draft, not API persistence.</text>
+  <text x="38" y="622" class="body">Chat page/client exists, but its default WS URL differs from Compose host/route; end-to-end chat is not yet verified.</text>
+  <text x="38" y="646" class="body">Core API and chat use separate PostgreSQL databases; chat checks authorization through Core API.</text>
+  <text x="38" y="660" class="body">C4 source: c4-container.puml. SVG is a portable matching view for review and reports.</text>
 </svg>
