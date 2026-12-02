@@ -5,7 +5,7 @@ import time
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
@@ -460,14 +460,23 @@ def session(user: CurrentUser):
     return frontend_user(user)
 
 
+async def _deliver_password_reset_email(email: str, code: str):
+    try:
+        await send_password_reset_email(email, code)
+    except HTTPException as error:
+        if error.status_code != 503:
+            raise
+        # Delivery failures must not reveal whether the account exists.
+
+
 @router.post("/forgot-password", response_model=s.Message)
-async def forgot(data: s.EmailInput, request: Request, db: Db):
+async def forgot(data: s.EmailInput, request: Request, db: Db, background_tasks: BackgroundTasks):
     throttle(request, "forgot", data.email)
     user = db.scalar(select(User).where(User.email == data.email))
     if user and user.is_active:
         code = make_code(db, user, "reset")
         db.commit()
-        await send_password_reset_email(user.email, code)
+        background_tasks.add_task(_deliver_password_reset_email, user.email, code)
     return s.Message(message="If the account exists, a reset email has been sent.")
 
 

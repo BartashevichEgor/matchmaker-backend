@@ -398,6 +398,22 @@ def test_forgot_password_is_enumeration_safe(client, account):
     assert known.json() == unknown.json()
 
 
+def test_forgot_password_hides_email_delivery_failures(client, account, monkeypatch):
+    user, _, _ = account("reset-mail-failure@example.com")
+
+    async def fail_delivery(_email, _code):
+        from fastapi import HTTPException
+
+        raise HTTPException(503, "Email unavailable")
+
+    monkeypatch.setattr(auth_api, "send_password_reset_email", fail_delivery)
+    known = client.post("/api/v1/auth/forgot-password", json={"email": user["email"]})
+    unknown = client.post("/api/v1/auth/forgot-password", json={"email": "mail-failure-unknown@example.com"})
+
+    assert known.status_code == unknown.status_code == 200
+    assert known.json() == unknown.json()
+
+
 def test_reset_password_rejects_invalid_expired_and_reused_codes(client, account, db):
     user, _, _ = account("reset-invalid@example.com")
     endpoint = "/api/v1/auth/reset-password"
