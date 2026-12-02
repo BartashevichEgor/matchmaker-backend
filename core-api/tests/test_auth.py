@@ -390,6 +390,73 @@ def test_reset_revokes_sessions(client, account):
     )
 
 
+def test_forgot_password_is_enumeration_safe(client, account):
+    user, _, _ = account("reset-known@example.com")
+    known = client.post("/api/v1/auth/forgot-password", json={"email": user["email"]})
+    unknown = client.post("/api/v1/auth/forgot-password", json={"email": "reset-unknown@example.com"})
+    assert known.status_code == unknown.status_code == 200
+    assert known.json() == unknown.json()
+
+
+def test_reset_password_rejects_invalid_expired_and_reused_codes(client, account, db):
+    user, _, _ = account("reset-invalid@example.com")
+    endpoint = "/api/v1/auth/reset-password"
+    assert client.post("/api/v1/auth/forgot-password", json={"email": user["email"]}).status_code == 200
+    code = read_code(user["email"], "reset")
+    data = {
+        "email": user["email"], "code": code, "password": "ChangedPassword123!",
+        "password_confirm": "ChangedPassword123!",
+    }
+    wrong_code = "000000" if code != "000000" else "111111"
+    assert client.post(endpoint, json={**data, "code": wrong_code}).status_code == 400
+    assert client.post("/api/v1/auth/login", json={"email": user["email"], "password": PASSWORD}).status_code == 200
+
+    record = db.scalar(select(EmailCode).where(EmailCode.purpose == "reset"))
+    record.expires_at = int(time.time()) - 1
+    db.commit()
+    assert client.post(endpoint, json=data).status_code == 400
+    assert client.post("/api/v1/auth/login", json={"email": user["email"], "password": PASSWORD}).status_code == 200
+
+    record.expires_at = int(time.time()) + 600
+    db.commit()
+    assert client.post(endpoint, json=data).status_code == 200
+    assert client.post(endpoint, json=data).status_code == 400
+
+
+def test_reset_password_enforces_password_length_and_confirmation(client, account):
+    user, _, _ = account("reset-bounds@example.com")
+    endpoint = "/api/v1/auth/reset-password"
+    for password in ("a" * 7, "a" * 129):
+        assert client.post("/api/v1/auth/forgot-password", json={"email": user["email"]}).status_code == 200
+        code = read_code(user["email"], "reset")
+        response = client.post(endpoint, json={
+            "email": user["email"], "code": code, "password": password, "password_confirm": password,
+        })
+        assert response.status_code == 422
+    for password in ("a" * 8, "a" * 128):
+        assert client.post("/api/v1/auth/forgot-password", json={"email": user["email"]}).status_code == 200
+        code = read_code(user["email"], "reset")
+        response = client.post(endpoint, json={
+            "email": user["email"], "code": code, "password": password, "password_confirm": password,
+        })
+        assert response.status_code == 200
+    mismatch = client.post(endpoint, json={
+        "email": user["email"], "code": "123456", "password": "ChangedPassword123!",
+        "password_confirm": "DifferentPassword123!",
+    })
+    assert mismatch.status_code == 422
+
+
+def test_session_revoke_is_scoped_to_authenticated_user(client, account, db):
+    _, first_headers, _ = account("first-session-owner@example.com")
+    _, _, second_tokens = account("second-session-owner@example.com")
+    session_id = second_tokens["session_id"]
+    response = client.delete(f"/api/v1/auth/sessions/{session_id}", headers=first_headers)
+    assert response.status_code == 404
+    session = db.get(RefreshSession, session_id)
+    assert session is not None and session.revoked is False
+
+
 def test_rate_limit(client):
     for _ in range(5):
         assert (
