@@ -41,6 +41,22 @@ def make_project(client, headers, skill=1, **overrides):
     return result.json()
 
 
+def make_mutual_match(client, owner_headers, candidate, candidate_headers, project):
+    response = client.patch("/api/v1/profiles/me", headers=candidate_headers, json={"visibility": "published"})
+    assert response.status_code == 200, response.text
+    first = client.put(
+        f"/api/v1/projects/{project['id']}/my-swipe", headers=candidate_headers, json={"decision": "like"}
+    )
+    assert first.status_code == 200 and first.json()["match"] is None
+    second = client.put(
+        f"/api/v1/projects/{project['id']}/candidates/{candidate['id']}/swipe",
+        headers=owner_headers,
+        json={"decision": "like"},
+    )
+    assert second.status_code == 200 and second.json()["match"]
+    return second.json()["match"]
+
+
 def test_second_project_is_rejected(client, account):
     _, headers, _ = account("single-owner@example.com")
     make_project(client, headers)
@@ -215,6 +231,74 @@ def test_recommendations_and_match_permissions(client, account, db, monkeypatch)
         p["project"]["id"] != project["id"]
         for p in client.get("/api/v1/recommendations/projects", headers=headers).json()
     )
+
+
+def test_match_read_reports_join_state_for_candidate_and_owner(client, account):
+    _, owner_headers, _ = account("join-state-owner@example.com", mode="project")
+    candidate, candidate_headers, _ = account("join-state-candidate@example.com")
+    project = make_project(client, owner_headers)
+    match = make_mutual_match(client, owner_headers, candidate, candidate_headers, project)
+
+    for headers in (candidate_headers, owner_headers):
+        listed = client.get("/api/v1/matches", headers=headers).json()
+        detail = client.get(f"/api/v1/matches/{match['id']}", headers=headers)
+        assert detail.status_code == 200
+        assert next(item for item in listed if item["id"] == match["id"])["candidate_joined"] is False
+        assert next(item for item in listed if item["id"] == match["id"])["candidate_can_join"] is True
+        assert detail.json()["candidate_joined"] is False
+        assert detail.json()["candidate_can_join"] is True
+    assert client.post(f"/api/v1/matches/{match['id']}/join", headers=owner_headers).status_code == 403
+
+
+def test_match_join_updates_list_and_detail_state(client, account, db):
+    owner, owner_headers, _ = account("join-owner@example.com", mode="project")
+    candidate, candidate_headers, _ = account("join-candidate@example.com")
+    project = make_project(client, owner_headers)
+    match = make_mutual_match(client, owner_headers, candidate, candidate_headers, project)
+    path = f"/api/v1/matches/{match['id']}/join"
+
+    assert client.post(path, headers=candidate_headers).status_code == 200
+    assert client.post(path, headers=candidate_headers).status_code == 200
+    assert db.scalar(select(func.count()).select_from(ProjectMember)) == 1
+    assert db.scalar(
+        select(func.count()).select_from(Notification).where(
+            Notification.type == "project_joined", Notification.recipient_id == owner["id"]
+        )
+    ) == 1
+    for headers in (candidate_headers, owner_headers):
+        listed = client.get("/api/v1/matches", headers=headers).json()
+        detail = client.get(f"/api/v1/matches/{match['id']}", headers=headers).json()
+        assert next(item for item in listed if item["id"] == match["id"])["candidate_joined"] is True
+        assert next(item for item in listed if item["id"] == match["id"])["candidate_can_join"] is False
+        assert detail["candidate_joined"] is True
+        assert detail["candidate_can_join"] is False
+
+
+def test_match_join_state_disallows_closed_or_unpublished_project(client, account):
+    _, owner_headers, _ = account("closed-join-owner@example.com", mode="project")
+    candidate, candidate_headers, _ = account("closed-join-candidate@example.com")
+    project = make_project(client, owner_headers)
+    match = make_mutual_match(client, owner_headers, candidate, candidate_headers, project)
+    status_path = f"/api/v1/projects/{project['id']}/status"
+    join_path = f"/api/v1/matches/{match['id']}/join"
+
+    assert client.patch(status_path, headers=owner_headers, json={"status": "closed"}).status_code == 200
+    listed = client.get("/api/v1/matches", headers=candidate_headers).json()
+    assert next(item for item in listed if item["id"] == match["id"])["candidate_joined"] is False
+    assert next(item for item in listed if item["id"] == match["id"])["candidate_can_join"] is False
+    assert client.post(join_path, headers=candidate_headers).status_code == 409
+
+    assert client.patch(status_path, headers=owner_headers, json={"status": "open"}).status_code == 200
+    hidden = client.put(f"/api/v1/projects/{project['id']}", headers=owner_headers, json={
+        "title": project["title"], "description": project["description"], "skills": project["skills"],
+        "role_ids": project["role_ids"], "kind": project["kind"], "work_format": project["work_format"],
+        "commitment": project["commitment"], "website_url": project["website_url"],
+        "logo_url": project["logo_url"], "visibility": "hidden",
+    })
+    assert hidden.status_code == 200
+    listed = client.get("/api/v1/matches", headers=candidate_headers).json()
+    assert next(item for item in listed if item["id"] == match["id"])["candidate_can_join"] is False
+    assert client.post(join_path, headers=candidate_headers).status_code == 404
 
 
 def test_repeated_pass_is_idempotent_and_hides_project(client, account):

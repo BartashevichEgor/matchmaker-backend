@@ -2,7 +2,17 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app import schemas as s
-from app.models import Match, Profile, ProfileSkill, Project, ProjectRole, ProjectSkill, Role, User
+from app.models import (
+    Match,
+    Profile,
+    ProfileSkill,
+    Project,
+    ProjectMember,
+    ProjectRole,
+    ProjectSkill,
+    Role,
+    User,
+)
 
 
 def profile_for(db, user_id):
@@ -62,15 +72,20 @@ def match_views(db, matches):
     if not matches:
         return []
     rows = db.execute(
-        select(Match, Project, Profile, User, Role)
+        select(Match, Project, Profile, User, Role, ProjectMember.user_id)
         .join(Project, Project.id == Match.project_id)
         .join(User, User.id == Match.candidate_id)
         .outerjoin(Profile, Profile.user_id == User.id)
         .outerjoin(Role, Role.id == Profile.role_id)
+        .outerjoin(
+            ProjectMember,
+            (ProjectMember.project_id == Match.project_id) & (ProjectMember.user_id == Match.candidate_id),
+        )
         .where(Match.id.in_([match.id for match in matches]))
     ).all()
     views = {}
-    for match, project, profile, user, role in rows:
+    for match, project, profile, user, role, member_user_id in rows:
+        candidate_joined = member_user_id is not None
         display_name = (
             " ".join(
                 value
@@ -83,6 +98,10 @@ def match_views(db, matches):
             id=match.id,
             project_id=project.id,
             candidate_id=user.id,
+            candidate_joined=candidate_joined,
+            candidate_can_join=(
+                not candidate_joined and project.status == "open" and project.visibility == "published"
+            ),
             created_at=match.created_at,
             room_key=f"match:{match.id}",
             project=s.MatchProjectSummary(

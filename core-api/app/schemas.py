@@ -353,6 +353,8 @@ class MatchRead(Output):
     id: int
     project_id: int
     candidate_id: int
+    candidate_joined: bool
+    candidate_can_join: bool
     created_at: datetime
     room_key: str
     project: MatchProjectSummary
