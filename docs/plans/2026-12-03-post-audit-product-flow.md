@@ -15,7 +15,7 @@
 - Modify only `backend/` and `frontend/web/`; iOS is explicitly out of scope.
 - Keep the backend and standalone frontend as separate repositories; never edit `backend/frontend/`.
 - Preserve `/api/v1` and keep existing profile and project API clients backward-compatible.
-- Persist skills by canonical catalog ID. The picker searches existing skills; it does not create arbitrary user-defined skills.
+- The completed scope searched existing skills only and stored canonical catalog IDs. Phase 9A supersedes the no-user-creation limit with explicit create-or-get from profile/project forms; filters still use canonical IDs.
 - Recommendations continue to exclude the current owner, prior swipes and project members, and keep stable score/tie ordering.
 - Profile fields and skills submitted together either all persist or none persist.
 - Add no dependency or database migration unless implementation proves one is required.
@@ -25,7 +25,7 @@
 
 - A developer who owns a published project never sees or swipes that project, including under filters.
 - A prior pass/like or existing project membership remains excluded after applying skill/work-format filters and across reloads.
-- Searching skills finds canonical catalog entries regardless of query casing; no result never becomes a persisted free-form skill.
+- Searching skills finds canonical catalog entries regardless of query casing. Phase 9A may create a skill only after an explicit add action in profile/project forms; catalog filters never create unreferenced skills.
 - An invalid skill ID or failed profile validation leaves both profile fields and skills unchanged.
 - Empty recommendation sets, equal scores and page boundaries keep the existing deterministic order and response shape.
 
@@ -127,7 +127,7 @@ Run: `backend/.venv/Scripts/pytest.exe core-api/tests/test_cards.py -q`
 
 Run: `cd frontend/web; npm test -- src/pages/profile-and-catalog-pages.test.tsx; npm run build`
 
-Expected: valid combined updates persist both parts; invalid updates persist neither; old clients remain compatible. No migration is expected.
+Expected: valid combined updates persist both parts; invalid updates persist neither; old clients remain compatible. Task 3 required no migration; the later Phase 9A follow-up adds a separate reversible normalized-identity migration.
 
 ### Task 4: Batch recommendation vectors and page views
 
@@ -166,7 +166,7 @@ Expected: rankings, ties and page boundaries are unchanged; database round trips
 ## Acceptance Criteria
 
 - Applying any supported catalog filter keeps recommendation exclusions and never shows the current user's project.
-- Users can search and select skills from the canonical catalog in discovery, profile and project forms; unknown text is not silently persisted.
+- Users can search/select canonical catalog skills; unknown text is persisted only after explicit “Добавить” in profile/project forms, never from catalog filters.
 - Profile fields and skills are committed together, with no partial save on validation or database failure.
 - Recommendation results and stable pagination match existing behavior while SQL query count no longer scales per candidate at a fixed page size.
 - Backend tests, web tests, Ruff and web production build pass; changes remain separated by repository.
@@ -175,4 +175,8 @@ Expected: rankings, ties and page boundaries are unchanged; database round trips
 
 - Revert only this plan's recommendation API/client changes, skill picker/UI changes and additive profile-update field changes; preserve existing endpoints and prior Phase 7–8 changes.
 - If the batch-view optimization changes response ordering or DTOs, revert only Task 4 and keep the filtered recommendation and atomic profile improvements.
-- No database migration or shared database reset is planned.
+- This completed post-audit phase required no database migration or shared database reset. The Phase 9A follow-up below adds its own migration and must never reset a shared database.
+
+## Phase 9A follow-up contract
+
+Add authenticated, verified-user `POST /api/v1/skills` create-or-get behavior. Skill identity uses trimmed Unicode casefolded names; profile/project relations and filters continue using canonical IDs. Only profile/project pickers create skills; catalog filters search the shared catalog and cannot create unreferenced entries. Recommendation and matching semantics do not change. The follow-up adds a separate reversible Alembic migration for normalized skill identity.
