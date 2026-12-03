@@ -1,9 +1,10 @@
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 
 from app.cli import seed
+from app.db import engine
 from app.models import Match, Notification, Project, ProjectMember, User
 from app.services.scoring import cosine
 
@@ -55,6 +56,45 @@ def make_mutual_match(client, owner_headers, candidate, candidate_headers, proje
     )
     assert second.status_code == 200 and second.json()["match"]
     return second.json()["match"]
+
+
+def publish_profile(client, headers, *, skill=1, work_format="remote"):
+    updated = client.patch(
+        "/api/v1/profiles/me",
+        headers=headers,
+        json={
+            "first_name": "Test",
+            "last_name": "Candidate",
+            "bio": "Looking for a collaborative project.",
+            "role_id": 1,
+            "visibility": "published",
+            "work_format": work_format,
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    result = client.put(
+        "/api/v1/profiles/me/skills",
+        headers=headers,
+        json={"skills": [{"skill_id": skill, "level": 4}]},
+    )
+    assert result.status_code == 200, result.text
+
+
+def get_with_select_count(client, path, headers):
+    count = 0
+
+    def count_selects(_connection, _cursor, statement, _parameters, _context, _executemany):
+        nonlocal count
+        if statement.lstrip().lower().startswith("select"):
+            count += 1
+
+    event.listen(engine, "before_cursor_execute", count_selects)
+    try:
+        response = client.get(path, headers=headers)
+    finally:
+        event.remove(engine, "before_cursor_execute", count_selects)
+    assert response.status_code == 200, response.text
+    return response.json(), count
 
 
 def test_second_project_is_rejected(client, account):
@@ -231,6 +271,171 @@ def test_recommendations_and_match_permissions(client, account, db, monkeypatch)
         p["project"]["id"] != project["id"]
         for p in client.get("/api/v1/recommendations/projects", headers=headers).json()
     )
+
+
+def test_project_recommendation_order_and_pagination_are_stable_for_equal_scores(client, account):
+    _, candidate_headers, _ = account("project-page-candidate@example.com")
+    publish_profile(client, candidate_headers)
+    expected_ids = []
+    for index in range(3):
+        _, owner_headers, _ = account(f"project-page-owner-{index}@example.com")
+        project = make_project(client, owner_headers, title=f"Equal score {index}")
+        expected_ids.append(project["id"])
+
+    first = client.get("/api/v1/recommendations/projects?offset=0&limit=2", headers=candidate_headers)
+    second = client.get("/api/v1/recommendations/projects?offset=2&limit=2", headers=candidate_headers)
+
+    assert first.status_code == second.status_code == 200
+    assert [item["project"]["id"] for item in first.json()] == expected_ids[:2]
+    assert [item["project"]["id"] for item in second.json()] == expected_ids[2:]
+    assert [item["score"] for item in first.json() + second.json()] == [1, 1, 1]
+
+
+def test_candidate_recommendation_order_and_pagination_keep_empty_vector_ties(client, account):
+    _, owner_headers, _ = account("candidate-page-owner@example.com", mode="project")
+    project = make_project(client, owner_headers)
+    expected_ids = []
+    for index in range(3):
+        candidate, candidate_headers, _ = account(f"candidate-page-{index}@example.com")
+        publish_profile(client, candidate_headers, skill=5 if index else 1)
+        if index == 0:
+            assert client.put(
+                "/api/v1/profiles/me/skills", headers=candidate_headers, json={"skills": []}
+            ).status_code == 200
+        expected_ids.append(candidate["id"])
+
+    first = client.get(
+        f"/api/v1/projects/{project['id']}/recommendations/candidates?offset=0&limit=2",
+        headers=owner_headers,
+    )
+    second = client.get(
+        f"/api/v1/projects/{project['id']}/recommendations/candidates?offset=2&limit=2",
+        headers=owner_headers,
+    )
+
+    assert first.status_code == second.status_code == 200
+    assert [item["profile"]["user_id"] for item in first.json()] == expected_ids[:2]
+    assert [item["profile"]["user_id"] for item in second.json()] == expected_ids[2:]
+    assert [item["score"] for item in first.json() + second.json()] == [0, 0, 0]
+    assert all(item["matched_skill_ids"] == [] for item in first.json() + second.json())
+
+
+def test_project_recommendation_query_count_does_not_grow_with_project_count(client, account):
+    _, candidate_headers, _ = account("project-query-count-candidate@example.com")
+    publish_profile(client, candidate_headers)
+    _, owner_headers, _ = account("project-query-count-owner-one@example.com")
+    make_project(client, owner_headers, title="One candidate query-count project")
+
+    _, one_project_count = get_with_select_count(
+        client, "/api/v1/recommendations/projects?limit=1", candidate_headers
+    )
+    for index in range(4):
+        _, extra_owner_headers, _ = account(f"project-query-count-owner-{index + 2}@example.com")
+        make_project(client, extra_owner_headers, title=f"Extra query-count project {index}")
+    _, many_projects_count = get_with_select_count(
+        client, "/api/v1/recommendations/projects?limit=1", candidate_headers
+    )
+
+    assert many_projects_count == one_project_count
+
+
+def test_candidate_recommendation_query_count_does_not_grow_with_candidate_count(client, account):
+    _, owner_headers, _ = account("candidate-query-count-owner@example.com", mode="project")
+    project = make_project(client, owner_headers)
+    _, first_candidate_headers, _ = account("candidate-query-count-one@example.com")
+    publish_profile(client, first_candidate_headers)
+
+    path = f"/api/v1/projects/{project['id']}/recommendations/candidates?limit=1"
+    _, one_candidate_count = get_with_select_count(client, path, owner_headers)
+    for index in range(4):
+        _, candidate_headers, _ = account(f"candidate-query-count-extra-{index}@example.com")
+        publish_profile(client, candidate_headers)
+    _, many_candidates_count = get_with_select_count(client, path, owner_headers)
+
+    assert many_candidates_count == one_candidate_count
+
+
+def test_filtered_project_recommendations_keep_owner_swipe_and_membership_exclusions(client, account):
+    developer, developer_headers, _ = account("filtered-project-developer@example.com")
+    publish_profile(client, developer_headers)
+    own_project = make_project(client, developer_headers, title="Own project", work_format="remote")
+
+    passed_owner, passed_owner_headers, _ = account("filtered-passed-owner@example.com")
+    passed_project = make_project(client, passed_owner_headers, title="Passed project", work_format="remote")
+    member_owner, member_owner_headers, _ = account("filtered-member-owner@example.com")
+    member_project = make_project(client, member_owner_headers, title="Joined project", work_format="remote")
+    eligible_owner, eligible_owner_headers, _ = account("filtered-eligible-owner@example.com")
+    eligible_project = make_project(client, eligible_owner_headers, title="Eligible project", work_format="remote")
+    wrong_skill_owner, wrong_skill_headers, _ = account("filtered-wrong-skill-owner@example.com")
+    wrong_skill_project = make_project(
+        client, wrong_skill_headers, skill=5, title="Wrong skill", work_format="remote"
+    )
+    wrong_format_owner, wrong_format_headers, _ = account("filtered-wrong-format-owner@example.com")
+    wrong_format_project = make_project(
+        client, wrong_format_headers, title="Wrong format", work_format="hybrid"
+    )
+
+    passed = client.put(
+        f"/api/v1/projects/{passed_project['id']}/my-swipe",
+        headers=developer_headers,
+        json={"decision": "pass"},
+    )
+    assert passed.status_code == 200, passed.text
+    membership_match = make_mutual_match(
+        client, member_owner_headers, developer, developer_headers, member_project
+    )
+    joined = client.post(f"/api/v1/matches/{membership_match['id']}/join", headers=developer_headers)
+    assert joined.status_code == 200, joined.text
+
+    result = client.get(
+        "/api/v1/recommendations/projects?role_id=1&skill_id=1&work_format=remote",
+        headers=developer_headers,
+    )
+
+    assert result.status_code == 200, result.text
+    assert [item["project"]["id"] for item in result.json()] == [eligible_project["id"]]
+    assert developer["id"] == own_project["owner_id"]
+    assert passed_owner["id"] == passed_project["owner_id"]
+    assert wrong_skill_owner["id"] == wrong_skill_project["owner_id"]
+    assert wrong_format_owner["id"] == wrong_format_project["owner_id"]
+    assert eligible_owner["id"] == eligible_project["owner_id"]
+
+
+def test_filtered_candidate_recommendations_keep_swipe_and_membership_exclusions(client, account):
+    owner, owner_headers, _ = account("filtered-candidate-owner@example.com", mode="project")
+    project = make_project(client, owner_headers, title="Hiring project", work_format="hybrid")
+
+    passed, passed_headers, _ = account("filtered-candidate-passed@example.com")
+    publish_profile(client, passed_headers, work_format="hybrid")
+    member, member_headers, _ = account("filtered-candidate-member@example.com")
+    publish_profile(client, member_headers, work_format="hybrid")
+    eligible, eligible_headers, _ = account("filtered-candidate-eligible@example.com")
+    publish_profile(client, eligible_headers, work_format="hybrid")
+    wrong_skill, wrong_skill_headers, _ = account("filtered-candidate-wrong-skill@example.com")
+    publish_profile(client, wrong_skill_headers, skill=5, work_format="hybrid")
+    wrong_format, wrong_format_headers, _ = account("filtered-candidate-wrong-format@example.com")
+    publish_profile(client, wrong_format_headers, work_format="remote")
+
+    passed_result = client.put(
+        f"/api/v1/projects/{project['id']}/candidates/{passed['id']}/swipe",
+        headers=owner_headers,
+        json={"decision": "pass"},
+    )
+    assert passed_result.status_code == 200, passed_result.text
+    membership_match = make_mutual_match(client, owner_headers, member, member_headers, project)
+    joined = client.post(f"/api/v1/matches/{membership_match['id']}/join", headers=member_headers)
+    assert joined.status_code == 200, joined.text
+
+    result = client.get(
+        f"/api/v1/projects/{project['id']}/recommendations/candidates?role_id=1&skill_id=1&work_format=hybrid",
+        headers=owner_headers,
+    )
+
+    assert result.status_code == 200, result.text
+    assert [item["profile"]["user_id"] for item in result.json()] == [eligible["id"]]
+    assert owner["id"] != eligible["id"]
+    assert wrong_skill["id"] != eligible["id"]
+    assert wrong_format["id"] != eligible["id"]
 
 
 def test_match_read_reports_join_state_for_candidate_and_owner(client, account):

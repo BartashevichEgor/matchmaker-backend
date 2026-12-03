@@ -1,3 +1,6 @@
+from collections import defaultdict
+from collections.abc import Sequence
+
 from fastapi import HTTPException
 from sqlalchemy import select
 
@@ -23,51 +26,89 @@ def profile_for(db, user_id):
 
 
 def profile_view(db, profile):
-    values = {c.name: getattr(profile, c.name) for c in Profile.__table__.columns}
-    user = db.get(User, profile.user_id)
-    if not user:
-        raise HTTPException(404, "Profile not found")
-    values["username"] = user.username
-    values["skills"] = [
-        s.SkillLevel(skill_id=p.skill_id, level=p.level)
-        for p in db.scalars(
-            select(ProfileSkill).where(ProfileSkill.profile_id == profile.id).order_by(ProfileSkill.skill_id)
-        )
-    ]
-    return s.ProfileRead(**values)
+    return profile_views(db, [profile])[0]
+
+
+def profile_views(db, profiles: Sequence[Profile]) -> list[s.ProfileRead]:
+    if not profiles:
+        return []
+    user_ids = {profile.user_id for profile in profiles}
+    users = {user.id: user for user in db.scalars(select(User).where(User.id.in_(user_ids)))}
+    skills_by_profile = defaultdict(list)
+    for skill in db.scalars(
+        select(ProfileSkill)
+        .where(ProfileSkill.profile_id.in_([profile.id for profile in profiles]))
+        .order_by(ProfileSkill.profile_id, ProfileSkill.skill_id)
+    ):
+        skills_by_profile[skill.profile_id].append(s.SkillLevel(skill_id=skill.skill_id, level=skill.level))
+
+    views = []
+    for profile in profiles:
+        user = users.get(profile.user_id)
+        if not user:
+            raise HTTPException(404, "Profile not found")
+        values = {c.name: getattr(profile, c.name) for c in Profile.__table__.columns}
+        values["username"] = user.username
+        values["skills"] = skills_by_profile[profile.id]
+        views.append(s.ProfileRead(**values))
+    return views
 
 
 def public_profile(db, profile):
-    values = profile_view(db, profile).model_dump(exclude={"id", "birth_date", "has_photo"})
-    values["avatar_url"] = f"/profiles/{profile.user_id}/avatar" if profile.has_photo else None
-    return s.PublicProfile(**values)
+    return public_profiles(db, [profile])[0]
+
+
+def public_profiles(db, profiles: Sequence[Profile]) -> list[s.PublicProfile]:
+    return [
+        s.PublicProfile(
+            **view.model_dump(exclude={"id", "birth_date", "has_photo"}),
+            avatar_url=f"/profiles/{profile.user_id}/avatar" if profile.has_photo else None,
+        )
+        for profile, view in zip(profiles, profile_views(db, profiles), strict=True)
+    ]
 
 
 def project_view(db, project):
-    return s.ProjectRead(
-        id=project.id,
-        owner_id=project.owner_id,
-        title=project.title,
-        description=project.description,
-        status=project.status,
-        created_at=project.created_at,
-        kind=project.kind,
-        work_format=project.work_format,
-        commitment=project.commitment,
-        website_url=project.website_url,
-        logo_url=project.logo_url,
-        visibility=project.visibility,
-        updated_at=project.updated_at,
-        skills=[
-            s.SkillWeight(skill_id=p.skill_id, weight=p.weight)
-            for p in db.scalars(
-                select(ProjectSkill)
-                .where(ProjectSkill.project_id == project.id)
-                .order_by(ProjectSkill.skill_id)
-            )
-        ],
-        role_ids=list(db.scalars(select(ProjectRole.role_id).where(ProjectRole.project_id == project.id))),
-    )
+    return project_views(db, [project])[0]
+
+
+def project_views(db, projects: Sequence[Project]) -> list[s.ProjectRead]:
+    if not projects:
+        return []
+    project_ids = [project.id for project in projects]
+    skills_by_project = defaultdict(list)
+    for skill in db.scalars(
+        select(ProjectSkill)
+        .where(ProjectSkill.project_id.in_(project_ids))
+        .order_by(ProjectSkill.project_id, ProjectSkill.skill_id)
+    ):
+        skills_by_project[skill.project_id].append(s.SkillWeight(skill_id=skill.skill_id, weight=skill.weight))
+    roles_by_project = defaultdict(list)
+    for project_id, role_id in db.execute(
+        select(ProjectRole.project_id, ProjectRole.role_id).where(ProjectRole.project_id.in_(project_ids))
+    ):
+        roles_by_project[project_id].append(role_id)
+
+    return [
+        s.ProjectRead(
+            id=project.id,
+            owner_id=project.owner_id,
+            title=project.title,
+            description=project.description,
+            status=project.status,
+            created_at=project.created_at,
+            kind=project.kind,
+            work_format=project.work_format,
+            commitment=project.commitment,
+            website_url=project.website_url,
+            logo_url=project.logo_url,
+            visibility=project.visibility,
+            updated_at=project.updated_at,
+            skills=skills_by_project[project.id],
+            role_ids=roles_by_project[project.id],
+        )
+        for project in projects
+    ]
 
 
 def match_views(db, matches):

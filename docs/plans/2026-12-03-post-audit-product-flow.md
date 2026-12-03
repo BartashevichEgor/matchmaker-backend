@@ -53,15 +53,15 @@
 - Web recommendation helpers accept and send the same filters.
 - General `/profiles` and `/projects` endpoints remain unchanged for existing clients.
 
-- [ ] **Step 1: Add backend regression tests** proving filtered project recommendations omit the caller's own project, prior project swipes and joined projects; filtered candidate recommendations omit prior candidate swipes and members. Assert each filter still narrows results.
-- [ ] **Step 2: Run the new recommendation tests and confirm they fail** against the current direct-list fallback behavior.
+- [x] **Step 1: Add backend regression tests** proving filtered project recommendations omit the caller's own project, prior project swipes and joined projects; filtered candidate recommendations omit prior candidate swipes and members. Assert each filter still narrows results.
+- [x] **Step 2: Run the new recommendation tests and confirm they fail** against the current direct-list fallback behavior.
 
 Run: `backend/.venv/Scripts/pytest.exe core-api/tests/test_matching.py -q`
 
-- [ ] **Step 3: Add validated `skill_id` and `work_format` query parameters** to both recommendation handlers and apply those predicates before ranking. Keep the existing owner, swipe, membership, active/verified and published-card exclusions.
-- [ ] **Step 4: Add web API filter types and use recommendation endpoints for all catalog filters.** Remove the branch that switches to `/profiles` or `/projects` when skill/work-format filters are set.
-- [ ] **Step 5: Add a web API regression test** that selecting role, skill and work format sends all filters to the relevant recommendations endpoint and never uses the unfiltered catalog endpoint.
-- [ ] **Step 6: Run backend and focused web tests.**
+- [x] **Step 3: Add validated `skill_id` and `work_format` query parameters** to both recommendation handlers and apply those predicates before ranking. Keep the existing owner, swipe, membership, active/verified and published-card exclusions.
+- [x] **Step 4: Add web API filter types and use recommendation endpoints for all catalog filters.** Remove the branch that switches to `/profiles` or `/projects` when skill/work-format filters are set.
+- [x] **Step 5: Add a web API regression test** that selecting role, skill and work format sends all filters to the relevant recommendations endpoint and never uses the unfiltered catalog endpoint.
+- [x] **Step 6: Run backend and focused web tests.**
 
 Run: `backend/.venv/Scripts/pytest.exe core-api/tests/test_matching.py -q`
 
@@ -88,12 +88,12 @@ Expected: recommendation exclusion/filter tests and catalog integration tests pa
 - `SkillPicker` accepts `{ value: CatalogItem[]; onChange(value: CatalogItem[]): void; multiple: boolean; label: string }`; single-select mode is used by catalog filters, multi-select mode by profile and project forms.
 - The picker emits only catalog items and canonical IDs/names; a query with no catalog match cannot be added as a new skill.
 
-- [ ] **Step 1: Add picker tests** for case-insensitive search, selecting a canonical result, clearing a single selection, adding/removing multiple selections, no-results state, and keyboard selection.
-- [ ] **Step 2: Run the picker tests and confirm they fail** because the component and search API do not exist.
-- [ ] **Step 3: Implement `searchSkills` and the accessible `SkillPicker`.** Debounce typed queries by 250 ms, cancel stale requests, label the combobox/listbox, support arrow/Enter/Escape, and show a clear no-results message.
-- [ ] **Step 4: Replace the catalog skill select, profile text-only entry, and project checkbox wall with the picker.** Keep current role/format filters, selected profile/project skills and catalog-ID payloads intact.
-- [ ] **Step 5: Add page-level tests** proving the filter sends a selected skill ID, the profile saves a typed search result under its canonical ID, and project editing preserves selected IDs while searching.
-- [ ] **Step 6: Update web documentation and run focused tests plus `npm run build`.**
+- [x] **Step 1: Add picker tests** for case-insensitive search, selecting a canonical result, clearing a single selection, adding/removing multiple selections, no-results state, and keyboard selection.
+- [x] **Step 2: Run the picker tests and confirm they fail** because the component and search API do not exist.
+- [x] **Step 3: Implement `searchSkills` and the accessible `SkillPicker`.** Debounce typed queries by 250 ms, cancel stale requests, label the combobox/listbox, support arrow/Enter/Escape, and show a clear no-results message.
+- [x] **Step 4: Replace the catalog skill select, profile text-only entry, and project checkbox wall with the picker.** Keep current role/format filters, selected profile/project skills and catalog-ID payloads intact.
+- [x] **Step 5: Add page-level tests** proving the filter sends a selected skill ID, the profile saves a typed search result under its canonical ID, and project editing preserves selected IDs while searching.
+- [x] **Step 6: Update web documentation and run focused tests plus `npm run build`.**
 
 Run: `cd frontend/web; npm test -- src/features/skills/ui/SkillPicker.test.tsx src/pages/catalog/CatalogPage.api.test.tsx src/pages/profile-and-catalog-pages.test.tsx src/pages/projects/CreateProjectPage.test.tsx`
 
@@ -116,12 +116,12 @@ Expected: all picker and page tests pass, and TypeScript/Vite build succeeds. Th
 - `PATCH /profiles/me` validates IDs, updates supplied profile fields and replaces skills in the same database transaction when `skills` is present.
 - Existing clients that omit `skills` and the legacy `PUT /profiles/me/skills` endpoint retain their current behavior.
 
-- [ ] **Step 1: Add backend tests** that one PATCH saves fields and skills together, an unknown skill ID returns 422 without changing either, and a request omitting `skills` leaves existing skills unchanged.
-- [ ] **Step 2: Run those tests and confirm the atomic combined request is not supported yet.**
-- [ ] **Step 3: Extend the schema and PATCH handler** to apply the existing skill level, duplicate-ID and max-100 validation; validate all IDs before modifying fields or rows; then update profile fields plus skill rows before one commit and roll back on database failure.
-- [ ] **Step 4: Change the web profile save flow to send one PATCH** containing profile fields and canonical skill IDs; remove the preceding separate `PUT /profiles/me/skills` call.
-- [ ] **Step 5: Add a web integration assertion** that saving calls only the combined PATCH and displays an error without navigating when it fails.
-- [ ] **Step 6: Run backend card tests, focused web tests and the web build; update API docs.**
+- [x] **Step 1: Add backend tests** that one PATCH saves fields and skills together, an unknown skill ID returns 422 without changing either, and a request omitting `skills` leaves existing skills unchanged.
+- [x] **Step 2: Run those tests and confirm the atomic combined request is not supported yet.**
+- [x] **Step 3: Extend the schema and PATCH handler** to apply the existing skill level, duplicate-ID and max-100 validation; validate all IDs before modifying fields or rows; then update profile fields plus skill rows before one commit and roll back on database failure.
+- [x] **Step 4: Change the web profile save flow to send one PATCH** containing profile fields and canonical skill IDs; remove the preceding separate `PUT /profiles/me/skills` call.
+- [x] **Step 5: Add a web integration assertion** that saving calls only the combined PATCH and displays an error without navigating when it fails.
+- [x] **Step 6: Run backend card tests, focused web tests and the web build; update API docs.**
 
 Run: `backend/.venv/Scripts/pytest.exe core-api/tests/test_cards.py -q`
 
@@ -141,11 +141,11 @@ Expected: valid combined updates persist both parts; invalid updates persist nei
 - Add `project_views(db, projects: Sequence[Project]) -> list[ProjectRead]` and `public_profiles(db, profiles: Sequence[Profile]) -> list[PublicProfile]` for batched response construction; retain `project_view` and `public_profile` as single-item compatibility wrappers.
 - Recommendation handlers load skill associations in batches, calculate the same cosine score, sort by the same stable tie-breaker, paginate, then build response views in batches.
 
-- [ ] **Step 1: Add tests** comparing recommendation IDs/scores/order with the existing expected results for empty vectors, equal scores, filters and multiple pages; instrument SQL statements to prove query count does not grow with the number of candidates at a fixed page size.
-- [ ] **Step 2: Run the tests and record the current query-count failure** for the N+1 vector/view queries.
-- [ ] **Step 3: Implement batched project/profile skill loading and batched page-view construction.** Keep global ranking and pagination semantics unchanged; do not add a vector database or new dependency.
-- [ ] **Step 4: Update the performance note** to distinguish the reduced query count from the remaining O(N) Python scoring/sorting work.
-- [ ] **Step 5: Run matching tests, the complete backend suite and Ruff.**
+- [x] **Step 1: Add tests** comparing recommendation IDs/scores/order with the existing expected results for empty vectors, equal scores, filters and multiple pages; instrument SQL statements to prove query count does not grow with the number of candidates at a fixed page size.
+- [x] **Step 2: Run the tests and record the current query-count failure** for the N+1 vector/view queries.
+- [x] **Step 3: Implement batched project/profile skill loading and batched page-view construction.** Keep global ranking and pagination semantics unchanged; do not add a vector database or new dependency.
+- [x] **Step 4: Update the performance note** to distinguish the reduced query count from the remaining O(N) Python scoring/sorting work.
+- [x] **Step 5: Run matching tests, the complete backend suite and Ruff.**
 
 Run: `backend/.venv/Scripts/pytest.exe core-api/tests/test_matching.py -q`
 

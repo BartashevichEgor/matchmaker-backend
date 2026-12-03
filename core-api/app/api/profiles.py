@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from sqlalchemy import delete, select
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.datastructures import UploadFile
 
 from app import schemas as s
@@ -146,11 +147,21 @@ def public_profile_avatar(user_id: int, db: Db):
 def edit_profile(data: s.ProfileUpdate, user: VerifiedUser, db: Db):
     profile = profile_for(db, user.id)
     values = data.model_dump(exclude_unset=True)
+    skills = values.pop("skills", None)
     if data.role_id is not None:
         ensure_ids(db, Role, [data.role_id])
-    for key, value in values.items():
-        setattr(profile, key, str(value) if key == "github_url" and value else value)
-    db.commit()
+    if skills is not None:
+        ensure_ids(db, Skill, [item["skill_id"] for item in skills])
+    try:
+        for key, value in values.items():
+            setattr(profile, key, str(value) if key == "github_url" and value else value)
+        if skills is not None:
+            db.execute(delete(ProfileSkill).where(ProfileSkill.profile_id == profile.id))
+            db.add_all(ProfileSkill(profile_id=profile.id, **item) for item in skills)
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
     return profile_view(db, profile)
 
 
