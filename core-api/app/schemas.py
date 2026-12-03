@@ -227,7 +227,12 @@ class ProfileRead(Output):
     role_id: int | None
     visibility: Literal["draft", "published", "hidden"]
     work_format: Literal["remote", "hybrid", "onsite"]
+    has_photo: bool
     skills: list[SkillLevel]
+
+
+class ProfilePhotoStatus(Output):
+    has_photo: bool
 
 
 class PublicProfile(Output):
@@ -241,6 +246,7 @@ class PublicProfile(Output):
     interests: str
     role_id: int | None
     work_format: Literal["remote", "hybrid", "onsite"]
+    avatar_url: str | None = None
     skills: list[SkillLevel]
 
 

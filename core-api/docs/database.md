@@ -69,7 +69,8 @@ erDiagram
 | Таблица | Ключ и связи | Назначение и ограничения |
 |---|---|---|
 | users | id PK; username UNIQUE; email UNIQUE | Публичный username обрезается по краям и хранится как введён пользователем; email приводится к нижнему регистру; пароль хранится как Argon2-хеш; права администратора меняются только оператором |
-| profiles | id PK; user_id FK UNIQUE; role_id FK nullable | При регистрации создаётся пустая анкета; дата рождения не отдаётся другим пользователям |
+| profiles | id PK; user_id FK UNIQUE; role_id FK nullable; has_photo BOOLEAN NOT NULL DEFAULT false | При регистрации создаётся пустая анкета; дата рождения не отдаётся другим пользователям |
+| profile_photos | profile_id PK/FK ON DELETE CASCADE | Одна нормализованная JPEG фотография; bytes хранятся отдельно, чтобы каталоги не загружали BLOB при чтении анкет |
 | skills | id PK; name UNIQUE | Справочник технологий |
 | roles | id PK; name UNIQUE | Backend, Frontend, iOS и другие специализации; не права доступа |
 | profile_skills | PK(profile_id, skill_id) | CHECK level BETWEEN 1 AND 5 |

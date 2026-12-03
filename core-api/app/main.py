@@ -147,10 +147,14 @@ async def log_request(request: Request, call_next):
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith("/api/") and "Cache-Control" not in response.headers:
         response.headers["Cache-Control"] = "no-store"
     return response
 
 
 # Keep this outermost so oversized chunked bodies never reach the request logger or routes.
-app.add_middleware(RequestBodyLimitMiddleware, max_bytes=settings.max_request_body_bytes)
+app.add_middleware(
+    RequestBodyLimitMiddleware,
+    max_bytes=settings.max_request_body_bytes,
+    route_limits={("PUT", "/api/v1/profiles/me/avatar"): 6 * 1024 * 1024},
+)

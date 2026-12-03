@@ -38,7 +38,9 @@ def profile_view(db, profile):
 
 
 def public_profile(db, profile):
-    return s.PublicProfile(**profile_view(db, profile).model_dump(exclude={"id", "birth_date"}))
+    values = profile_view(db, profile).model_dump(exclude={"id", "birth_date", "has_photo"})
+    values["avatar_url"] = f"/profiles/{profile.user_id}/avatar" if profile.has_photo else None
+    return s.PublicProfile(**values)
 
 
 def project_view(db, project):
@@ -114,7 +116,7 @@ def match_views(db, matches):
                 user_id=user.id,
                 display_name=display_name,
                 headline=role.name if role else None,
-                avatar_url=None,
+                avatar_url=f"/profiles/{user.id}/avatar" if profile and profile.has_photo else None,
             ),
         )
     if len(views) != len(matches):
