@@ -86,6 +86,20 @@ The test suite uses isolated SQLite by default. PostgreSQL-specific checks are
 available through `python -m scripts.test_postgres` when a test database is
 configured.
 
+For the full web handoff, including the destructive PostgreSQL test guards,
+temporary loopback-only test containers and chat E2E environment, follow the
+isolated test instructions in [deployment documentation](core-api/docs/deployment.md).
+Those test suites may truncate only the explicitly named `matchmaker_test_*`
+and `matchmaker_chat_test` databases; never point them at Docker Compose app
+databases.
+
+Phase D verification on 3 December 2026: `pytest core-api -q` passed 78 tests
+on isolated PostgreSQL, including all four row-lock tests; `ruff check
+core-api` passed. Chat database/E2E tests passed when run from `chat-service`
+with the isolated URLs. Full web, chat and browser acceptance results are in
+the owning repository READMEs. The only core test warning was a Starlette
+deprecation notice for the current `httpx`/`TestClient` integration.
+
 ## Documentation
 
 - [API contract](core-api/docs/api.md)
