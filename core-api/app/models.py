@@ -80,8 +80,10 @@ class Role(Base):
 
 class Skill(Base):
     __tablename__ = "skills"
+    __table_args__ = (Index("uq_skills_normalized_name", "normalized_name", unique=True),)
     id: Mapped[int] = mapped_column(ID, primary_key=True)
     name: Mapped[str] = mapped_column(String(80), unique=True)
+    normalized_name: Mapped[str] = mapped_column(String(240))
 
 
 class ProfileSkill(Base):

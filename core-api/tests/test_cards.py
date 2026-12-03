@@ -1,8 +1,9 @@
 import pytest
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.profiles import edit_profile
-from app.models import User
+from app.models import Skill, User
 from app.schemas import ProfileUpdate
 from tests.test_matching import make_project
 
@@ -229,3 +230,75 @@ def test_project_urls_can_be_updated_and_are_bounded(client, account):
     for field in ("website_url", "logo_url"):
         invalid = {**payload, field: oversized}
         assert client.post("/api/v1/projects", headers=other_headers, json=invalid).status_code == 422
+
+
+def test_create_skill_reuses_casefolded_existing_item(client, account, db):
+    _, headers, _ = account("skill-casefold@example.com")
+    canonical = client.post("/api/v1/skills", headers=headers, json={"name": "Straße"})
+    reused = client.post("/api/v1/skills", headers=headers, json={"name": "  STRASSE  "})
+
+    assert canonical.status_code == reused.status_code == 200
+    assert reused.json() == canonical.json()
+    assert db.scalar(select(func.count()).select_from(Skill).where(Skill.normalized_name == "strasse")) == 1
+
+
+def test_skill_search_uses_casefolded_name(client, account):
+    _, headers, _ = account("skill-search-casefold@example.com")
+    created = client.post("/api/v1/skills", headers=headers, json={"name": "Straße"}).json()
+
+    result = client.get("/api/v1/skills?q=%20STRASSE%20", headers=headers)
+
+    assert [skill["id"] for skill in result.json()] == [created["id"]]
+    assert result.json()[0]["name"] == "Straße"
+
+
+@pytest.mark.parametrize("name", ["", "   ", "x" * 81])
+def test_create_skill_rejects_blank_and_overlong_names(client, account, db, name):
+    _, headers, _ = account(f"skill-invalid-{len(name)}@example.com")
+
+    response = client.post("/api/v1/skills", headers=headers, json={"name": name})
+
+    assert response.status_code == 422
+    assert db.scalar(select(func.count()).select_from(Skill)) == 10
+
+
+def test_create_skill_requires_verified_user(client, account, db):
+    anonymous = client.post("/api/v1/skills", json={"name": "Custom skill"})
+    assert anonymous.status_code == 401
+
+    user, headers, _ = account("unverified-skill@example.com")
+    record = db.get(User, user["id"])
+    record.is_verified = False
+    db.commit()
+
+    assert client.post("/api/v1/skills", headers=headers, json={"name": "Custom skill"}).status_code == 403
+
+
+def test_create_skill_is_rate_limited_per_user(client, account):
+    _, headers, _ = account("skill-user-limit@example.com")
+    for index in range(20):
+        response = client.post("/api/v1/skills", headers=headers, json={"name": f"User Skill {index}"})
+        assert response.status_code == 200, response.text
+
+    limited = client.post("/api/v1/skills", headers=headers, json={"name": "User Skill Overflow"})
+
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "3600"
+
+
+def test_create_skill_is_rate_limited_per_ip(client, account):
+    for user_index in range(3):
+        _, headers, _ = account(f"skill-ip-limit-{user_index}@example.com")
+        for skill_index in range(20):
+            response = client.post(
+                "/api/v1/skills",
+                headers=headers,
+                json={"name": f"IP User {user_index} Skill {skill_index}"},
+            )
+            assert response.status_code == 200, response.text
+
+    _, headers, _ = account("skill-ip-limit-overflow@example.com")
+    limited = client.post("/api/v1/skills", headers=headers, json={"name": "IP Skill Overflow"})
+
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "3600"

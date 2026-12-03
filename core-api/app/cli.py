@@ -23,6 +23,9 @@ def seed():
     from app.db import SessionLocal
     from app.models import Project, Role, Skill, User
 
+    def normalized(name):
+        return name.strip().casefold()
+
     with SessionLocal() as db:
         for model, names in (
             (
@@ -43,7 +46,11 @@ def seed():
             (Role, ["Backend", "Frontend", "iOS", "UI/UX", "Analyst", "DevOps"]),
         ):
             for name in names:
-                if not db.scalar(select(model.id).where(model.name == name)):
+                if model is Skill:
+                    normalized_name = normalized(name)
+                    if not db.scalar(select(Skill.id).where(Skill.normalized_name == normalized_name)):
+                        db.add(Skill(name=name, normalized_name=normalized_name))
+                elif not db.scalar(select(model.id).where(model.name == name)):
                     db.add(model(name=name))
         db.commit()
         # A local demo catalogue makes the first launch useful. Test databases

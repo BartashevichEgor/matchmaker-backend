@@ -1,6 +1,6 @@
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 from app.core.config import ROOT
 
@@ -48,5 +48,74 @@ def test_empty_database_upgrades_and_creates_catalog_indexes(tmp_path):
 
         command.downgrade(config, "base")
         command.upgrade(config, "head")
+
+    engine.dispose()
+
+
+def test_skill_identity_migration_merges_and_restores_relations(tmp_path):
+    database_path = tmp_path / "skill-identity-migration.db"
+    engine = create_engine(f"sqlite:///{database_path}")
+    config = Config(str(ROOT / "alembic.ini"))
+
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "mm_20261203_06")
+        connection.execute(
+            text(
+                "INSERT INTO users "
+                "(id, username, email, hashed_password, is_active, is_verified, is_admin, token_version, onboarding_mode, created_at) "
+                "VALUES (1, 'skill-owner', 'skill-owner@example.com', 'hash', 1, 1, 0, 0, 'developer', CURRENT_TIMESTAMP)"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO users "
+                "(id, username, email, hashed_password, is_active, is_verified, is_admin, token_version, onboarding_mode, created_at) "
+                "VALUES (2, 'project-owner', 'project-owner@example.com', 'hash', 1, 1, 0, 0, 'project', CURRENT_TIMESTAMP)"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO profiles (id, user_id, first_name, last_name, bio, experience, interests, role_id, visibility, work_format, has_photo) "
+                "VALUES (1, 1, '', '', '', '', '', NULL, 'draft', 'remote', 0)"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO projects (id, owner_id, title, description, status, created_at, updated_at, visibility, kind, work_format, commitment, website_url, logo_url) "
+                "VALUES (1, 2, 'Project', 'Description', 'open', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'draft', 'project', 'remote', 'flexible', NULL, NULL)"
+            )
+        )
+        connection.execute(text("INSERT INTO skills (id, name) VALUES (1, 'Straße'), (2, 'STRASSE')"))
+        connection.execute(
+            text("INSERT INTO profile_skills (profile_id, skill_id, level) VALUES (1, 1, 2), (1, 2, 5)")
+        )
+        connection.execute(
+            text("INSERT INTO project_skills (project_id, skill_id, weight) VALUES (1, 1, 3), (1, 2, 4)")
+        )
+
+        command.upgrade(config, "head")
+        skills = connection.execute(text("SELECT id, name, normalized_name FROM skills")).mappings().all()
+        assert skills == [{"id": 1, "name": "Straße", "normalized_name": "strasse"}]
+        assert connection.execute(text("SELECT skill_id, level FROM profile_skills")).all() == [(1, 5)]
+        assert connection.execute(text("SELECT skill_id, weight FROM project_skills")).all() == [(1, 4)]
+
+        command.downgrade(config, "mm_20261203_06")
+        assert connection.execute(text("SELECT id, name FROM skills ORDER BY id")).all() == [
+            (1, "Straße"),
+            (2, "STRASSE"),
+        ]
+        assert connection.execute(
+            text("SELECT skill_id, level FROM profile_skills ORDER BY skill_id")
+        ).all() == [
+            (1, 2),
+            (2, 5),
+        ]
+        assert connection.execute(
+            text("SELECT skill_id, weight FROM project_skills ORDER BY skill_id")
+        ).all() == [
+            (1, 3),
+            (2, 4),
+        ]
 
     engine.dispose()

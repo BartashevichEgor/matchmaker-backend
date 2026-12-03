@@ -1,22 +1,33 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app import schemas as s
-from app.api.deps import AdminUser, Db
+from app.api.deps import AdminUser, Db, VerifiedUser
+from app.core.limits import limit as enforce_limit
 from app.models import Role, Skill
 
 router = APIRouter(tags=["Catalogs"])
+
+
+def normalize_skill_name(name: str) -> str:
+    return name.strip().casefold()
 
 
 def save_item(db, model, data, item_id=None):
     item = db.get(model, item_id) if item_id else model()
     if item is None:
         raise HTTPException(404, "Item not found")
-    existing = db.scalar(select(model).where(func.lower(model.name) == data.name.lower()))
+    name = data.name.strip()
+    if model is Skill:
+        existing = db.scalar(select(Skill).where(Skill.normalized_name == normalize_skill_name(name)))
+    else:
+        existing = db.scalar(select(model).where(func.lower(model.name) == name.lower()))
     if existing and existing.id != item_id:
         raise HTTPException(409, "Name already exists")
-    item.name = data.name
+    item.name = name
+    if model is Skill:
+        item.normalized_name = normalize_skill_name(name)
     db.add(item)
     try:
         db.commit()
@@ -33,15 +44,42 @@ def skills(
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ):
+    normalized_query = normalize_skill_name(q)
     return list(
         db.scalars(
             select(Skill)
-            .where(Skill.name.icontains(q, autoescape=True))
+            .where(Skill.normalized_name.contains(normalized_query, autoescape=True))
             .order_by(Skill.id)
             .offset(offset)
             .limit(limit)
         )
     )
+
+
+@router.post("/skills", response_model=s.CatalogRead)
+def create_skill_for_user(data: s.CatalogInput, user: VerifiedUser, db: Db, request: Request):
+    name = data.name.strip()
+    normalized_name = normalize_skill_name(name)
+    address = request.client.host if request.client else "unknown"
+    enforce_limit(f"skills:create:user:{user.id}", 20, 3600)
+    enforce_limit(f"skills:create:ip:{address}", 60, 3600)
+
+    item = db.scalar(select(Skill).where(Skill.normalized_name == normalized_name))
+    if item:
+        return item
+
+    item = Skill(name=name, normalized_name=normalized_name)
+    db.add(item)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        item = db.scalar(select(Skill).where(Skill.normalized_name == normalized_name))
+        if item is None:
+            raise
+        return item
+    db.refresh(item)
+    return item
 
 
 @router.get("/roles", response_model=list[s.CatalogRead])
