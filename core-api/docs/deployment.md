@@ -93,7 +93,7 @@ npm run build
 Set-Location ..
 ```
 
-Without `CHAT_TEST_DATABASE_URL`, chat persistence, unread-state and migration tests are intentionally skipped. The matching-to-chat E2E test is intentionally skipped unless both `CHAT_TEST_DATABASE_URL` and `MATCHMAKER_API_DATABASE_URL` point to the isolated databases above. Chat tests truncate `matchmaker_chat_test`; core tests truncate `MATCHMAKER_TEST_DATABASE_URL` before each test. Never point these variables at the normal Compose databases or production.
+Without `CHAT_TEST_DATABASE_URL`, chat persistence, unread-state and migration tests are intentionally skipped. The matching-to-chat E2E test is intentionally skipped unless both `CHAT_TEST_DATABASE_URL` and `MATCHMAKER_API_DATABASE_URL` point to the isolated databases above. Chat tests truncate only `matchmaker_chat_test`; core tests truncate only `matchmaker_test_core` or a UUID-named database created by `scripts.test_postgres.py` (`matchmaker_test_<32 lowercase hex>`). Every destructive test URL must use a loopback PostgreSQL host; alternate `host`, `hostaddr` and `service` query parameters are rejected. An unset `MATCHMAKER_TEST_DATABASE_URL` uses a temporary SQLite file. Guards run before migrations or truncation. Never point these variables at normal Compose databases or production.
 
 The matching-to-chat E2E test accepts only the exact API database name `matchmaker_test_api`; it applies Alembic migrations and the standard seed to that database before starting the test API. Its outbox is created under the operating-system temporary directory and removed by the test.
 

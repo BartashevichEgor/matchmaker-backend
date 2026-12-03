@@ -11,13 +11,13 @@ import { loadConfig } from '../src/config.js';
 import { createPool } from '../src/db.js';
 import { migrate } from '../src/migrator.js';
 import { createServer } from '../src/server.js';
+import { assertLocalTestDatabaseUrl } from './db-test-helpers.js';
 
 const apiDatabaseUrl = process.env.MATCHMAKER_API_DATABASE_URL;
 const chatDatabaseUrl = process.env.CHAT_TEST_DATABASE_URL;
 
-if (apiDatabaseUrl && new URL(apiDatabaseUrl).pathname !== '/matchmaker_test_api') {
-  throw new Error('MATCHMAKER_API_DATABASE_URL must point to the isolated matchmaker_test_api database');
-}
+if (apiDatabaseUrl) assertLocalTestDatabaseUrl(apiDatabaseUrl, 'matchmaker_test_api');
+if (chatDatabaseUrl) assertLocalTestDatabaseUrl(chatDatabaseUrl, 'matchmaker_chat_test');
 
 describe.skipIf(!apiDatabaseUrl || !chatDatabaseUrl)('matching-to-chat end-to-end', () => {
   let apiProcess: ChildProcess | undefined;

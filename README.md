@@ -89,9 +89,12 @@ configured.
 For the full web handoff, including the destructive PostgreSQL test guards,
 temporary loopback-only test containers and chat E2E environment, follow the
 isolated test instructions in [deployment documentation](core-api/docs/deployment.md).
-Those test suites may truncate only the explicitly named `matchmaker_test_*`
-and `matchmaker_chat_test` databases; never point them at Docker Compose app
-databases.
+Core tests may truncate only `matchmaker_test_core` or a UUID-named database
+created by `scripts.test_postgres.py` (`matchmaker_test_<32 lowercase hex>`),
+on a loopback PostgreSQL server. Chat tests may truncate only
+`matchmaker_chat_test`; the chat E2E setup uses the separate exact database
+`matchmaker_test_api`, also on loopback. Alternate host and libpq service query
+parameters are rejected. Never point test URLs at Docker Compose app databases.
 
 Phase D verification on 3 December 2026: `pytest core-api -q` passed 78 tests
 on isolated PostgreSQL, including all four row-lock tests; `ruff check
@@ -99,6 +102,12 @@ core-api` passed. Chat database/E2E tests passed when run from `chat-service`
 with the isolated URLs. Full web, chat and browser acceptance results are in
 the owning repository READMEs. The only core test warning was a Starlette
 deprecation notice for the current `httpx`/`TestClient` integration.
+
+Full Phase A–D review rerun on 3 December 2026: core PostgreSQL tests passed
+92/92, including the database URL guard; chat PostgreSQL tests passed 36/36,
+including matching-to-chat E2E; web tests passed 153/153 and the production
+build passed. The test database guards accept only the documented database
+names on loopback PostgreSQL hosts.
 
 ## Documentation
 
