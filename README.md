@@ -1,46 +1,63 @@
 # Matchmaker — backend
 
-## Что это
+[![Backend checks](https://github.com/BartashevichEgor/matchmaker-backend/actions/workflows/backend.yml/badge.svg)](https://github.com/BartashevichEgor/matchmaker-backend/actions/workflows/backend.yml)
 
-Учебный проект для подбора участников в проектные команды. Этот репозиторий
-содержит FastAPI API и сервер чата. React Web и iOS/KMP находятся в отдельном
-[репозитории frontend](https://github.com/BartashevichEgor/matchmaker-frontend).
-Документация проекта централизована в `docs/` этого backend-репозитория.
+Серверная часть Matchmaker — сервиса для поиска участников в проектные команды.
+Репозиторий содержит REST API и сервер чата; Web и iOS/KMP находятся в
+[отдельном frontend-репозитории](https://github.com/BartashevichEgor/matchmaker-frontend).
 
-## Как запустить
+**Стек:** Python 3.13, FastAPI, SQLAlchemy, PostgreSQL 17; чат — Node.js 24 и
+Fastify. Подробности и версии — в [ADR-0001](docs/adr/ADR-0001-technology-stack.md).
 
-Требуются Python 3.13+ и Node.js 24+ для чата. Для единого Docker стенда нужен
-Docker Desktop/Engine с Compose v2.20+; backend и frontend репозитории должны
-быть клонированы рядом.
+## Быстрый старт
 
-Быстрый локальный запуск API (SQLite):
+Нужны Docker Desktop/Engine и Docker Compose 2.20 или новее. Клонируйте оба
+репозитория рядом:
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r core-api/requirements-dev.txt
-Copy-Item core-api/.env.example core-api/.env
-# В core-api/.env задайте JWT_SECRET длиной не менее 32 символов.
-Set-Location core-api
-..\.venv\Scripts\python.exe -m app.cli bootstrap
-..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+git clone https://github.com/BartashevichEgor/matchmaker-backend.git
+git clone https://github.com/BartashevichEgor/matchmaker-frontend.git
 ```
 
-Для полного контейнерного стенда скопируйте `deploy/.env.example` в `.env`,
-задайте случайные пароли и запустите из корня:
+Из корня `matchmaker-backend`:
 
 ```powershell
+Set-Location matchmaker-backend
 Copy-Item deploy/.env.example .env
+# Задайте в .env локальные пароли и JWT_SECRET.
 docker compose --env-file .env up --build -d --wait
 ```
 
-Приложение открывается на `http://127.0.0.1:8080`, health UI —
-`http://127.0.0.1:8080/health-check.html`, Swagger UI —
-`http://127.0.0.1:8080/docs`. Подробности и старые PostgreSQL volumes описаны в
-[руководстве развёртывания](docs/deployment.md).
+Откройте `http://localhost:8080`. Страница состояния —
+`http://localhost:8080/health-check.html`, Swagger UI — `http://localhost:8080/docs`.
+Проверка API: `http://localhost:8080/api/health` должна вернуть HTTP 200 и
+`"status":"UP"`. Остановка без удаления данных: `docker compose --env-file .env down`.
 
-## Где узнать больше
+## Структура репозитория
 
-- [Оглавление документации](docs/README.md)
+| Каталог | Содержимое |
+| --- | --- |
+| `api/` | OpenAPI-контракт REST API. |
+| `core-api/` | FastAPI, модели, миграции и тесты. |
+| `chat-service/` | WebSocket/HTTP сервер чата и его миграции. |
+| `deploy/` | Docker Compose и пример переменных окружения. |
+| `docs/` | Проектная документация и [оглавление](docs/README.md). |
+
+## Разработка
+
+Локальные команды, тесты и линтер описаны в [README Core API](core-api/README.md).
+Состав команды и правила работы — в [CONTRIBUTING.md](CONTRIBUTING.md).
+
+| Участник | Область |
+| --- | --- |
+| Егор Барташевич | Team Lead, backend, базы данных и DevOps. |
+| Роман Онисимов | Web, чат и авторизация. |
+| Алина Цыбулькина | iOS/KMP и интеграция API. |
+| Вероника Соболь | UI/UX, Figma и технические материалы. |
+
+## Документация
+
+- [Оглавление проекта](docs/README.md)
 - [Спецификация API](api/openapi.yaml)
 - [Развёртывание](docs/deployment.md)
-- [Правила разработки и Pull Request](CONTRIBUTING.md)
+- [Журнал изменений](CHANGELOG.md)
