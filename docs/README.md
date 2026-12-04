@@ -38,7 +38,7 @@ React Web и iOS/KMP находятся в отдельном
 | [План auth hardening](superpowers/plans/2026-11-20-auth-hardening.md) | Технический план усиления регистрации и входа. |
 | [Mailpit](mailpit/README.md) | Локальная почта и чтение кодов подтверждения. |
 | [API reference backend](../core-api/docs/api.md) | Пояснения и примеры запросов к FastAPI. |
-| [Docker Compose](../deploy/docker-compose.yml) | Контейнеры backend, БД, Redis, Mailpit и chat-service. |
+| [Docker Compose](../deploy/docker-compose.yml) | Полный стенд Web, backend, чат, БД, Redis и Mailpit; пользовательский вход через порт 8080. |
 | [Пример Compose env](../deploy/.env.example) | Переменные окружения без секретов. |
 | [Dockerfile core-api](../core-api/Dockerfile) | Сборка API-контейнера. |
 | [Dockerfile chat-service](../chat-service/Dockerfile) | Сборка контейнера чата. |

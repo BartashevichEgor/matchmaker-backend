@@ -9,8 +9,9 @@
 
 ## Как запустить
 
-Требуются Python 3.13+ и Node.js 24+ для чата. Для полного серверного стенда
-нужен Docker Desktop.
+Требуются Python 3.13+ и Node.js 24+ для чата. Для единого Docker стенда нужен
+Docker Desktop/Engine с Compose v2.20+; backend и frontend репозитории должны
+быть клонированы рядом.
 
 Быстрый локальный запуск API (SQLite):
 
@@ -24,16 +25,18 @@ Set-Location core-api
 ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Для контейнерного backend-стенда скопируйте `deploy/.env.example` в `.env`,
+Для полного контейнерного стенда скопируйте `deploy/.env.example` в `.env`,
 задайте случайные пароли и запустите из корня:
 
 ```powershell
 Copy-Item deploy/.env.example .env
-docker compose --env-file .env -f deploy/docker-compose.yml up --build -d --wait
+docker compose --env-file .env up --build -d --wait
 ```
 
-Frontend запускается из соседнего репозитория по его README. Swagger UI API:
-`http://127.0.0.1:8000/docs`.
+Приложение открывается на `http://127.0.0.1:8080`, health UI —
+`http://127.0.0.1:8080/health-check.html`, Swagger UI —
+`http://127.0.0.1:8080/docs`. Подробности и старые PostgreSQL volumes описаны в
+[руководстве развёртывания](docs/deployment.md).
 
 ## Где узнать больше
 

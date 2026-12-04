@@ -2,10 +2,11 @@
 
 ## 1. Системные требования
 
-Для FastAPI нужен Python 3.13 или новее. Для React Web — Node.js 20 или новее;
-для chat-service — Node.js 24 или новее. Полный серверный стенд запускается с
-Docker Desktop и Docker Compose. Исходники Web/iOS/KMP находятся в отдельном
-репозитории, см. раздел 2.
+Для ручного запуска FastAPI нужен Python 3.13 или новее, Web — Node.js 20 или
+новее, chat-service — Node.js 24 или новее. Единый Docker запуск требует Docker
+Desktop/Engine и Docker Compose v2.20+ (директива `include`). Web/iOS/KMP остаются
+в отдельном репозитории; для Compose Web репозиторий должен быть клонирован
+рядом с backend, см. раздел 2.
 
 ## 2. Структура репозиториев
 
@@ -21,6 +22,11 @@ C:\ФПМИ\ТП\matchmaker-frontend\
   web\            React + TypeScript + Vite
   ios\            Kotlin Multiplatform / Compose Multiplatform
 ```
+
+Для Compose оба репозитория должны располагаться как соседние каталоги под одной
+родительской директорией. По умолчанию сборка ожидает frontend в
+`../../matchmaker-frontend` относительно `deploy/docker-compose.yml`. Если путь
+другой, задайте `FRONTEND_CONTEXT` абсолютным путём в backend `.env`.
 
 Общая проектная документация находится в `matchmaker-backend-new/docs/`.
 Frontend README должен ссылаться на
@@ -44,7 +50,7 @@ JWT-secret локальными значениями. `.env` не коммити
 | `REFRESH_DAYS` | core-api | Время жизни refresh session; по умолчанию 7 дней. |
 | `MAX_REQUEST_BODY_BYTES` | core-api | Лимит тела HTTP-запроса; по умолчанию 2000000 байт. |
 | `REDIS_URL` | core-api | Redis для общих лимитов, в Compose `redis://redis:6379/0`. |
-| `CORS_ORIGINS` | core-api | JSON-массив разрешённых origin; Compose разрешает localhost:5173. |
+| `CORS_ORIGINS` | core-api | JSON-массив разрешённых origin; Compose разрешает `localhost:8080` для Docker и `localhost:5173` для локального Vite. |
 | `MAIL_MODE` | core-api | `smtp` для Compose, `outbox` для локального режима. |
 | `MAIL_SERVER` | core-api | SMTP-хост; в Compose `mailpit`. |
 | `MAIL_PORT` | core-api | SMTP-порт; в Compose 1025. |
@@ -55,7 +61,7 @@ JWT-secret локальными значениями. `.env` не коммити
 | `MAIL_STARTTLS` | core-api | STARTTLS; локальный Mailpit `false`. |
 | `MAIL_SSL_TLS` | core-api | TLS сразу при подключении; локальный Mailpit `false`. |
 | `OUTBOX_DIR` | core-api | Каталог локальных писем; по умолчанию `core-api/.local/outbox`. |
-| `WEB_BASE_URL` | core-api | Адрес web-клиента для ссылок в письме. |
+| `WEB_BASE_URL` | core-api | Адрес web-клиента для ссылок в письме; Compose по умолчанию `http://localhost:8080`. |
 | `REFRESH_COOKIE_NAME` | core-api | Имя refresh-cookie; по умолчанию `matchmaker_refresh`. |
 | `REFRESH_COOKIE_SECURE` | core-api | В production включить `true` вместе с HTTPS. |
 | `REFRESH_COOKIE_SAMESITE` | core-api | `lax`, `strict` или `none`; для `none` требуется secure cookie. |
@@ -65,15 +71,13 @@ JWT-secret локальными значениями. `.env` не коммити
 | `CHAT_PORT` | chat-service | Порт HTTP/WebSocket сервиса; по умолчанию 3000. |
 | `CHAT_DATABASE_URL` | chat-service | PostgreSQL DSN; в Compose собирается из CHAT_POSTGRES_* и имени `chat-db`. |
 | `MATCHMAKER_API_URL` | chat-service | Базовый URL core-api; в Compose `http://backend:8000`. |
-| `CHAT_ALLOWED_ORIGINS` | chat-service | Origin web-клиента через запятую. |
+| `CHAT_ALLOWED_ORIGINS` | chat-service | Origin web-клиента через запятую; Compose разрешает `localhost:8080` и локальный Vite. |
 | `CHAT_INTERNAL_TIMEOUT_MS` | chat-service | Тайм-аут проверки доступа в core-api; по умолчанию 3000 мс. |
 
-Для Web используются `VITE_API_BASE_URL` и `VITE_CHAT_WS_URL` в `web/.env`.
-REST-пример — `http://127.0.0.1:8000/api/v1`. В frontend `.env.example`
-WebSocket указан как `ws://127.0.0.1:8010/ws`, но Compose backend публикует
-chat-service на `ws://127.0.0.1:3000/chat/ws`. Перед демонстрацией чата задайте
-совпадающий URL и проверьте соединение; без этого нельзя считать чат сквозно
-подключённым.
+Для локального Vite используются `VITE_API_BASE_URL` и `VITE_CHAT_WS_URL` в
+frontend `web/.env`; по умолчанию API — `http://127.0.0.1:8000/api/v1`, а Vite
+проксирует `/api` и `/chat` на backend и chat-service. В Docker браузер использует
+относительный REST `/api/v1` и WebSocket `/chat/ws` через один origin.
 
 ## 4. Запуск, проверка и остановка
 
@@ -105,7 +109,7 @@ npm run dev -- --host 127.0.0.1
 вариант запускает API и Web; для PostgreSQL и chat-service используйте Compose.
 Остановить процессы — `Ctrl+C` в каждом окне.
 
-### Docker Compose для backend и chat-service
+### Полный стенд Docker Compose: Web, backend и chat-service
 
 Из корня backend-репозитория:
 
@@ -115,14 +119,28 @@ Copy-Item deploy/.env.example .env
 docker compose --env-file .env -f deploy/docker-compose.yml config
 docker compose --env-file .env -f deploy/docker-compose.yml up --build -d --wait
 docker compose --env-file .env -f deploy/docker-compose.yml ps
-Invoke-WebRequest http://127.0.0.1:8000/health
-Invoke-WebRequest http://127.0.0.1:8000/api/health
-Invoke-WebRequest http://127.0.0.1:3000/health
+Invoke-WebRequest http://127.0.0.1:8080
+Invoke-WebRequest http://127.0.0.1:8080/api/health
+Invoke-WebRequest http://127.0.0.1:8080/health-check.html
 ```
 
-Swagger UI: `http://127.0.0.1:8000/docs`; Mailpit: `http://127.0.0.1:8025`.
-После запуска Compose запустите Web из отдельного репозитория по локальной
-инструкции выше. Остановка без удаления данных:
+Web, API и чат доступны через `http://127.0.0.1:8080`; Swagger UI —
+`http://127.0.0.1:8080/docs`; Mailpit UI — `http://127.0.0.1:8080/mailpit/`.
+Только frontend публикует порт хоста; backend, chat-service, БД, Redis и Mailpit
+доступны внутри Compose-сети. `GET /api/health` возвращает 200 при готовности и
+503 при недоступной обязательной зависимости. Статическая страница
+`/health-check.html` показывает этот статус в браузере.
+
+Корневой `docker-compose.yml` — совместимая точка входа, включающая канонический
+`deploy/docker-compose.yml`; не поддерживайте две независимые конфигурации.
+Старый Compose использовал PostgreSQL 16 и volumes `postgres_data`/`chat_data`,
+новый использует PostgreSQL 17 и `db-data`/`chat-db-data`. Старые volumes
+сохраняются и не удаляются, но новый запуск создаёт отдельные хранилища и не
+импортирует данные автоматически. Если в прежнем стенде есть важные данные,
+сделайте `pg_dump` и проверьте восстановление в PostgreSQL 17 до переключения.
+Автоматическая миграция/перенос существующей базы этим заданием не проверялась.
+
+Остановка без удаления данных:
 
 ```powershell
 docker compose --env-file .env -f deploy/docker-compose.yml down
@@ -150,18 +168,17 @@ npm start
 
 | Сервис | Адрес/порт хоста | Назначение |
 | --- | --- | --- |
-| React Web (локальный Vite) | `127.0.0.1:5173` | Клиент; запускается из соседнего frontend-репозитория. |
-| core-api | `127.0.0.1:8000` | FastAPI, REST API, Swagger и health. |
-| chat-service | `127.0.0.1:3000` | HTTP/WebSocket переписок. |
-| Mailpit UI | `127.0.0.1:8025` | Просмотр локальных SMTP-писем. |
+| Единый Docker вход | `127.0.0.1:8080` | Web, REST `/api`, WebSocket `/chat`, health, Swagger и Mailpit UI. |
+| React Web (локальный Vite) | `127.0.0.1:5173` | Отдельный dev-сервер; Compose не требуется для этой строки. |
+| core-api / chat-service / Mailpit / БД / Redis | Только Compose-сеть | Не публикуются на хост в полном Docker стенде. |
 | PostgreSQL для API | только сеть Compose, 5432 | Пользователи, карточки, мэтчи и сессии. |
 | PostgreSQL для чата | только сеть Compose, 5432 | Сообщения и состояние переписок. |
 | Redis | только сеть Compose, 6379 | Общие rate limits. |
 | SMTP Mailpit | только сеть Compose, 1025 | Локальная отправка e-mail. |
 
-Оба health endpoint выполняют `SELECT 1` через настроенную БД; `/health` также
-проверяет кэш и почту. `200` означает готовность, `503` — недоступную
-обязательную зависимость.
+`/api/health` выполняет проверки зависимостей, включая `SELECT 1` через
+настроенную БД; `200` означает готовность, `503` — недоступную обязательную
+зависимость. `/health` остаётся внутренней проверкой готовности core-api.
 
 ## 6. Запуск опубликованной версии
 

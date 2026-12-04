@@ -35,6 +35,34 @@ paths:
       servers:
       - url: /
         description: Health endpoints are outside /api/v1
+  /api/health:
+    get:
+      tags:
+      - System
+      summary: Health
+      description: Return only an operational health signal; never expose dependency
+        errors.
+      operationId: health_api_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      servers:
+      - url: /
+        description: Health endpoints are outside /api/v1
   /health:
     get:
       tags:
