@@ -50,8 +50,8 @@ async def _send(email: str, subject: str, plain: str, html: str):
         raise HTTPException(503, "Email unavailable. Please try again later.") from None
 
 
-async def send_verification_email(email: str, code: str, link_token: str):
-    message = verification_email(email, code, link_token)
+async def send_verification_email(email: str, code: str):
+    message = verification_email(code)
     await _send(email, message.subject, message.plain, message.html)
 
 

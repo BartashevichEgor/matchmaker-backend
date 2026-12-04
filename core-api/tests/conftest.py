@@ -2,7 +2,6 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -72,19 +71,10 @@ def read_code(email, purpose="verify"):
     files = sorted(get_settings().outbox_dir.glob("*.txt"), key=lambda p: p.stat().st_mtime_ns, reverse=True)
     for file in files:
         body = file.read_text(encoding="utf-8")
-        if f"To: {email}\n" in body and f"Purpose: {purpose}\n" in body:
-            return re.search(r"Code: (\d{6})", body)[1]
+        purpose_marker = "Код подтверждения:" if purpose == "verify" else f"Purpose: {purpose}\n"
+        if f"To: {email}\n" in body and purpose_marker in body:
+            return re.search(r"(?:Code|Код подтверждения): (\d{6})", body)[1]
     raise AssertionError("No email was written")
-
-
-def read_link_token(email):
-    files = sorted(get_settings().outbox_dir.glob("*.txt"), key=lambda p: p.stat().st_mtime_ns, reverse=True)
-    for file in files:
-        body = file.read_text(encoding="utf-8")
-        if f"To: {email}\n" in body and "Verification link:" in body:
-            link = re.search(r"Verification link: (\S+)", body)[1]
-            return parse_qs(urlparse(link).fragment)["token"][0]
-    raise AssertionError("No verification link was written")
 
 
 @pytest.fixture

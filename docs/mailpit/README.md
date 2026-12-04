@@ -52,7 +52,7 @@ Use a test address. It does not need to be a real mailbox because Mailpit captur
 ```powershell
 $registration = @{
   username = "mailpit-user"
-  email = "mailpit-user@example.test"
+  email = "mailpit-user@example.com"
   password = "LocalTest123!"
   mode = "developer"
 } | ConvertTo-Json
@@ -88,24 +88,17 @@ Invoke-RestMethod `
 
 Replace `123456` with the code shown in Mailpit. Use `mode = "project"` instead when testing the project onboarding path. After a successful response, the account can log in and is redirected to the selected setup form.
 
-## Verify the planned link flow
-
-Phase 1 includes both a six-digit code and a verification link in the email. The link token is single-use and valid for 24 hours. It is in the URL fragment so it is not sent in HTTP requests or Referer headers. The code remains valid for 10 minutes with at most five failed attempts.
-
-Test the link endpoint by:
-
-1. Registering a fresh test account.
-2. Opening the newest message in Mailpit.
-3. Clicking the verification link or copying its token into the verification form.
-4. Confirming that a second use of the same link is rejected.
-5. Waiting for or simulating expiry and confirming the expired link is rejected.
+New registration and resend emails contain only a six-digit code, valid for
+10 minutes with at most five failed attempts. Previously sent verification
+links remain accepted by the API until they expire or are used; new emails do
+not create or include links.
 
 ## Test resend and password reset
 
 Resend verification for an unverified account:
 
 ```powershell
-$email = @{ email = "mailpit-user@example.test" } | ConvertTo-Json
+$email = @{ email = "mailpit-user@example.com" } | ConvertTo-Json
 
 Invoke-RestMethod `
   -Method Post `

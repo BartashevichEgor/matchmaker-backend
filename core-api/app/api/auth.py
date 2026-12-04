@@ -61,21 +61,6 @@ def make_code(db, user, purpose):
     return code
 
 
-def make_verification_credentials(db, user):
-    code = make_code(db, user, "verify")
-    link_token = secrets.token_urlsafe(48)
-    db.merge(
-        EmailCode(
-            user_id=user.id,
-            purpose="verify_link",
-            digest=code_digest(user.id, "verify_link", link_token),
-            expires_at=int(time.time()) + 86400,
-            attempts=0,
-        )
-    )
-    return code, link_token
-
-
 def consume_credential(db, user, purpose, value):
     record = db.scalar(
         select(EmailCode).where(EmailCode.user_id == user.id, EmailCode.purpose == purpose).with_for_update()
@@ -303,12 +288,12 @@ async def register(data: s.Register, request: Request, db: Db):
     try:
         db.flush()
         db.add(Profile(user_id=user.id))
-        code, link_token = make_verification_credentials(db, user)
+        code = make_code(db, user, "verify")
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "Email or username already registered") from None
-    await send_verification_email(user.email, code, link_token)
+    await send_verification_email(user.email, code)
     return s.Message(message="Account created. Check your email to verify it.")
 
 
@@ -339,9 +324,12 @@ async def resend(data: s.EmailInput, request: Request, db: Db):
     user = db.scalar(select(User).where(User.email == data.email))
     throttle(request, "resend", data.email, user.id if user else None)
     if user and user.is_active and not user.is_verified:
-        code, link_token = make_verification_credentials(db, user)
+        db.query(EmailCode).filter(EmailCode.user_id == user.id, EmailCode.purpose == "verify_link").delete(
+            synchronize_session=False
+        )
+        code = make_code(db, user, "verify")
         db.commit()
-        await send_verification_email(user.email, code, link_token)
+        await send_verification_email(user.email, code)
     return s.Message(message="If verification is needed, a new email has been sent.")
 
 
