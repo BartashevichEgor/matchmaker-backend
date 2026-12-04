@@ -22,7 +22,12 @@
 - Обновлены документация проекта и план версии 0.2.0; описанные изменения не
   меняют статус незавершённых функций.
 
-## [0.2.0] — Sprint 4 (состав версии; выпуск отдельно не подтверждён)
+## [0.2.0] — Выпущен 04.12.2026
 
 ### Added
 - Регистрация, подтверждение e-mail, JWT-сессия, Swagger, миграции и backend-тесты.
+- Единый Docker Compose стенд Web, core API, chat-service, PostgreSQL, Redis и Mailpit.
+- Same-origin проксирование API и WebSocket, проверка готовности `/api/health` и страница статуса.
+- Публикация Docker-образов `matchmaker-backend-api`, `matchmaker-backend-chat` и `matchmaker-frontend-web` с тегом `v0.2.0`.
+
+GitHub Releases: [backend](https://github.com/BartashevichEgor/matchmaker-backend/releases/tag/v0.2.0), [frontend](https://github.com/BartashevichEgor/matchmaker-frontend/releases/tag/v0.2.0).

@@ -194,11 +194,13 @@ npm start
 
 ## 6. Запуск опубликованной версии
 
-Для демонстрации релиза `v0.2.0` запускайте подготовленные образы. Один и тот
-же тег должен существовать в backend и frontend,
-а CI обоих репозиториев должен успешно опубликовать образы в GHCR. До создания
-тегов и успешного CI это руководство описывает процедуру, а не уже доступную
-версию.
+Релиз `v0.2.0` опубликован 04.12.2026 в обоих репозиториях. Тег прошёл CI;
+образы backend API, chat-service и frontend скачаны из GHCR и проверены запуском
+Compose: сервисы стали `healthy`, `/` и `/health-check.html` вернули HTTP 200,
+а `/api/health` вернул `UP`. Ссылки: [backend GitHub Release](https://github.com/BartashevichEgor/matchmaker-backend/releases/tag/v0.2.0),
+[frontend GitHub Release](https://github.com/BartashevichEgor/matchmaker-frontend/releases/tag/v0.2.0).
+
+Для демонстрации используйте один и тот же тег в обоих репозиториях:
 
 ```powershell
 Set-Location 'C:\ФПМИ\ТП\matchmaker-backend-new'
