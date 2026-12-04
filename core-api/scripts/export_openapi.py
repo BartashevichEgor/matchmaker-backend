@@ -28,7 +28,9 @@ def export() -> Path:
         if path in paths:
             for operation in paths[path].values():
                 if isinstance(operation, dict) and "responses" in operation:
-                    operation["servers"] = [{"url": "/", "description": "Health endpoints are outside /api/v1"}]
+                    operation["servers"] = [
+                        {"url": "/", "description": "Health endpoints are outside /api/v1"}
+                    ]
     components = schema.setdefault("components", {})
     schemas = components.setdefault("schemas", {})
     schemas["ApiError"] = {
@@ -72,7 +74,10 @@ def export() -> Path:
         examples = {
             "ApiError": {"summary": "Общая ошибка API", "value": {"detail": "Resource not found"}},
             "ValidationErrorResponse": {
-                "summary": "Ошибка валидации", "value": {"detail": [{"loc": ["body", "email"], "msg": "Invalid email", "type": "value_error"}]}
+                "summary": "Ошибка валидации",
+                "value": {
+                    "detail": [{"loc": ["body", "email"], "msg": "Invalid email", "type": "value_error"}]
+                },
             },
             "RateLimitError": {"summary": "Лимит запросов", "value": {"error": "rate_limited"}},
         }
@@ -106,24 +111,40 @@ def export() -> Path:
                 responses["422"]["content"]["application/json"]["examples"] = {
                     "invalidInput": {
                         "summary": "Одно из полей не прошло проверку",
-                        "value": {"detail": [{"loc": ["body", "email"], "msg": "Invalid email", "type": "value_error"}]},
+                        "value": {
+                            "detail": [
+                                {"loc": ["body", "email"], "msg": "Invalid email", "type": "value_error"}
+                            ]
+                        },
                     }
                 }
 
             request_examples = {
                 ("/auth/register", "post"): {
-                    "username": "demo_user", "email": "demo@example.com", "password": "ExamplePass123!",
-                    "password_confirm": "ExamplePass123!", "mode": "developer",
+                    "username": "demo_user",
+                    "email": "demo@example.com",
+                    "password": "ExamplePass123!",
+                    "password_confirm": "ExamplePass123!",
+                    "mode": "developer",
                 },
                 ("/auth/login", "post"): {"email": "demo@example.com", "password": "ExamplePass123!"},
                 ("/profiles/me", "patch"): {
-                    "first_name": "Demo", "last_name": "Developer", "bio": "Ищу команду для проекта",
-                    "role_id": 1, "visibility": "published", "work_format": "remote",
+                    "first_name": "Demo",
+                    "last_name": "Developer",
+                    "bio": "Ищу команду для проекта",
+                    "role_id": 1,
+                    "visibility": "published",
+                    "work_format": "remote",
                 },
                 ("/projects", "post"): {
-                    "title": "Demo project", "description": "Ищем разработчика для учебного проекта.",
-                    "skills": [{"skill_id": 1, "weight": 3}], "role_ids": [1], "kind": "project",
-                    "work_format": "remote", "commitment": "flexible", "visibility": "published",
+                    "title": "Demo project",
+                    "description": "Ищем разработчика для учебного проекта.",
+                    "skills": [{"skill_id": 1, "weight": 3}],
+                    "role_ids": [1],
+                    "kind": "project",
+                    "work_format": "remote",
+                    "commitment": "flexible",
+                    "visibility": "published",
                 },
             }
             example = request_examples.get((path, method.lower()))

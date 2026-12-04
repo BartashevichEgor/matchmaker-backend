@@ -45,8 +45,6 @@ services:
       MP_MAX_MESSAGES: 1000
     volumes:
       - mailpit-data:/data
-    ports:
-      - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
   backend:
@@ -61,7 +59,7 @@ services:
       REFRESH_DAYS: ${REFRESH_DAYS:-7}
       MAX_REQUEST_BODY_BYTES: ${MAX_REQUEST_BODY_BYTES:-2000000}
       REDIS_URL: redis://redis:6379/0
-      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:5173","http://127.0.0.1:5173"]}'
+      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:8080","http://127.0.0.1:8080","http://localhost:5173","http://127.0.0.1:5173"]}'
       MAIL_MODE: ${MAIL_MODE:-smtp}
       MAIL_SERVER: ${MAIL_SERVER:-mailpit}
       MAIL_PORT: ${MAIL_PORT:-1025}
@@ -71,7 +69,7 @@ services:
       MAIL_USE_CREDENTIALS: ${MAIL_USE_CREDENTIALS:-false}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
       MAIL_SSL_TLS: ${MAIL_SSL_TLS:-false}
-      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:5173}
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:8080}
       REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
       REFRESH_COOKIE_SAMESITE: ${REFRESH_COOKIE_SAMESITE:-lax}
     depends_on:
@@ -88,8 +86,6 @@ services:
       retries: 5
       start_period: 30s
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:8000:8000"
 
   chat-service:
     build:
@@ -98,7 +94,7 @@ services:
       CHAT_PORT: ${CHAT_PORT:-3000}
       CHAT_DATABASE_URL: postgresql://${CHAT_POSTGRES_USER:-matchmaker_chat}:${CHAT_POSTGRES_PASSWORD}@chat-db:5432/${CHAT_POSTGRES_DB:-matchmaker_chat}
       MATCHMAKER_API_URL: http://backend:8000
-      CHAT_ALLOWED_ORIGINS: ${CHAT_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      CHAT_ALLOWED_ORIGINS: ${CHAT_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173}
       CHAT_INTERNAL_TIMEOUT_MS: ${CHAT_INTERNAL_TIMEOUT_MS:-3000}
     depends_on:
       chat-db:
@@ -112,8 +108,29 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+
+  frontend:
+    build:
+      context: ${FRONTEND_CONTEXT:-../../matchmaker-frontend}
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+        VITE_CHAT_WS_URL: ""
+    depends_on:
+      backend:
+        condition: service_healthy
+      chat-service:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     ports:
-      - "127.0.0.1:${CHAT_PORT:-3000}:${CHAT_PORT:-3000}"
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
 
 volumes:
   db-data:
