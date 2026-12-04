@@ -1,514 +1,5293 @@
 openapi: 3.0.3
 info:
   title: Matchmaker API
-  version: 0.4.0
-  description: >-
-    Краткая версия контракта REST API. Полная схема с типами, ограничениями и
-    кодами ошибок доступна в runtime по адресу /openapi.json.
-servers:
-  - url: /api/v1
+  description: Student project matching. Register → verify email → login → profile
+    → projects → match.
+  version: 0.2.0
 paths:
-  /auth/register:
-    post:
-      summary: Регистрация пользователя
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/Register' }
-      responses:
-        '201': { description: Код подтверждения отправлен }
-        '409': { description: Email или username уже заняты }
-        '422': { description: Ошибка валидации }
-  /auth/verify-email:
-    post:
-      summary: Подтвердить email шестизначным кодом
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/VerifyEmail' }
-      responses:
-        '200': { description: Email подтверждён }
-        '400': { description: Неверный или истёкший код }
-  /auth/resend-verification:
-    post:
-      summary: Повторно отправить код подтверждения
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/EmailInput' }
-      responses:
-        '200': { description: Обобщённый ответ без раскрытия существования аккаунта }
-  /auth/login:
-    post:
-      summary: Вход и выдача JWT
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/Login' }
+  /ping:
+    get:
+      tags:
+      - System
+      summary: Ping
+      operationId: ping_ping_get
       responses:
         '200':
-          description: Access и refresh token
+          description: Successful Response
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Tokens' }
-        '401': { description: Неверные данные }
-        '403': { description: Email не подтверждён }
-  /auth/session:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Ping Ping Get
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      servers:
+      - url: /
+        description: Health endpoints are outside /api/v1
+  /api/health:
     get:
-      summary: Получить текущего пользователя для AuthService frontend
-      security: [{ bearerAuth: [] }]
+      tags:
+      - System
+      summary: Health
+      description: Return only an operational health signal; never expose dependency
+        errors.
+      operationId: health_api_health_get
       responses:
-        '200': { description: Текущий пользователь, поле createdAt предназначено для React-клиента }
-        '401': { description: Access JWT недействителен }
-  /auth/refresh:
-    post:
-      summary: Ротация refresh JWT
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/Refresh' }
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      servers:
+      - url: /
+        description: Health endpoints are outside /api/v1
+  /health:
+    get:
+      tags:
+      - System
+      summary: Health
+      description: Return only an operational health signal; never expose dependency
+        errors.
+      operationId: health_health_get
       responses:
-        '200': { description: Новая пара токенов }
-        '401': { description: Refresh JWT недействителен }
-  /auth/logout:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      servers:
+      - url: /
+        description: Health endpoints are outside /api/v1
+  /auth/register:
     post:
-      summary: Отозвать сессии текущего пользователя
-      security: [{ bearerAuth: [] }]
+      tags:
+      - Auth
+      summary: Register
+      operationId: register_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+            example:
+              username: demo_user
+              email: demo@example.com
+              password: ExamplePass123!
+              password_confirm: ExamplePass123!
+              mode: developer
+        required: true
       responses:
-        '200': { description: Сессии отозваны }
-  /auth/forgot-password:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/verify-email:
     post:
-      summary: Запросить код восстановления пароля
+      tags:
+      - Auth
+      summary: Verify Email
+      operationId: verify_email_api_v1_auth_verify_email_post
       requestBody:
-        required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/EmailInput' }
+            schema:
+              $ref: '#/components/schemas/Verify'
+        required: true
       responses:
-        '200': { description: Обобщённый ответ }
-  /auth/reset-password:
-    post:
-      summary: Установить новый пароль по коду
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ResetPassword' }
-      responses:
-        '200': { description: Пароль изменён }
-        '400': { description: Неверный или истёкший код }
-  /users/me:
-    get:
-      summary: Получить данные текущего пользователя
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Приватные данные аккаунта } }
-    patch:
-      summary: Обновить профиль текущего пользователя (совместимый alias)
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Обновлённый профиль } }
-  /profiles/me:
-    get:
-      summary: Получить профиль текущего пользователя
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Профиль с навыками } }
-    patch:
-      summary: Обновить поля профиля
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Обновлённый профиль } }
-  /profiles/me/skills:
-    put:
-      summary: Полностью заменить навыки профиля
-      security: [{ bearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ProfileSkills' }
-      responses: { '200': { description: Обновлённый профиль } }
-  /profiles/{user_id}:
-    get:
-      summary: Получить публичный профиль
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { name: user_id, in: path, required: true, schema: { type: integer, minimum: 1 } }
-      responses:
-        '200': { description: Публичная анкета без email и даты рождения }
-        '404': { description: Профиль не найден }
-  /skills:
-    get:
-      summary: Справочник навыков
-      parameters:
-        - { name: q, in: query, schema: { type: string } }
-        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
-      responses: { '200': { description: Список навыков } }
-  /roles:
-    get:
-      summary: Справочник ролей
-      responses: { '200': { description: Список ролей } }
-  /projects:
-    get:
-      summary: Каталог открытых проектов
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
-        - { name: skill_id, in: query, schema: { type: integer, minimum: 1 } }
-        - { name: role_id, in: query, schema: { type: integer, minimum: 1 } }
-        - { name: mine, in: query, schema: { type: boolean, default: false } }
-      responses: { '200': { description: Список проектов } }
-    post:
-      summary: Создать проект
-      security: [{ bearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ProjectInput' }
-      responses:
-        '201': { description: Созданный проект }
-        '422': { description: Ошибка валидации }
-  /projects/{project_id}:
-    get:
-      summary: Получить проект
-      security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/ProjectId' }]
-      responses: { '200': { description: Проект } }
-    put:
-      summary: Изменить проект владельца
-      security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/ProjectId' }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ProjectInput' }
-      responses: { '200': { description: Обновлённый проект } }
-  /projects/{project_id}/status:
-    patch:
-      summary: Изменить статус проекта владельца
-      security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/ProjectId' }]
-      responses: { '200': { description: Проект со статусом open или closed } }
-  /recommendations/projects:
-    get:
-      summary: Рекомендованные проекты
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Проекты с оценкой score } }
-  /projects/{project_id}/recommendations/candidates:
-    get:
-      summary: Рекомендованные кандидаты проекта
-      security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/ProjectId' }]
-      responses: { '200': { description: Анкеты с оценкой score } }
-  /projects/{project_id}/my-swipe:
-    put:
-      summary: Свайп проекта текущим пользователем
-      security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/ProjectId' }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/Swipe' }
-      responses: { '200': { description: Свайп и возможный match } }
-  /projects/{project_id}/candidates/{candidate_id}/swipe:
-    put:
-      summary: Свайп кандидата владельцем проекта
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { $ref: '#/components/parameters/ProjectId' }
-        - { name: candidate_id, in: path, required: true, schema: { type: integer, minimum: 1 } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/Swipe' }
-      responses: { '200': { description: Свайп и возможный match } }
-  /matches:
-    get:
-      summary: Список совпадений текущего пользователя
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Список matches } }
-  /matches/{match_id}/chat-access:
-    get:
-      summary: Проверить доступ к комнате чата
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { name: match_id, in: path, required: true, schema: { type: integer, minimum: 1 } }
-      responses: { '200': { description: Match с room_key } }
-  /matches/{match_id}/join:
-    post:
-      summary: Вступить в команду после совпадения
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { name: match_id, in: path, required: true, schema: { type: integer, minimum: 1 } }
-      responses: { '200': { description: Подтверждение вступления } }
-  /admin/skills:
-    post:
-      summary: Создать навык (только administrator)
-      security: [{ bearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/CatalogInput' }
-      responses: { '201': { description: Созданный навык }, '401': { description: Нет JWT }, '403': { description: Нужна роль administrator }, '409': { description: Имя уже существует } }
-  /admin/skills/{item_id}:
-    patch:
-      summary: Переименовать навык (только administrator)
-      security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/ItemId' }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/CatalogInput' }
-      responses: { '200': { description: Обновлённый навык }, '404': { description: Навык не найден }, '409': { description: Имя уже существует } }
-  /admin/roles:
-    post:
-      summary: Создать роль (только administrator)
-      security: [{ bearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/CatalogInput' }
-      responses: { '201': { description: Созданная роль }, '401': { description: Нет JWT }, '403': { description: Нужна роль administrator }, '409': { description: Имя уже существует } }
-  /admin/roles/{item_id}:
-    patch:
-      summary: Переименовать роль (только administrator)
-      security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/ItemId' }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/CatalogInput' }
-      responses: { '200': { description: Обновлённая роль }, '404': { description: Роль не найдена }, '409': { description: Имя уже существует } }
-  /admin/projects/{project_id}/status:
-    patch:
-      summary: Модерировать проект (open или blocked, только administrator)
-      security: [{ bearerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/ProjectId' }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ModerationInput' }
-      responses: { '200': { description: Проект с обновлённой модерацией }, '401': { description: Нет JWT }, '403': { description: Нужна роль administrator }, '404': { description: Проект не найден } }
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
   /auth/verify-email-link:
     post:
-      summary: Подтвердить e-mail одноразовой ссылкой
-      responses: { '200': { description: E-mail подтверждён }, '400': { description: Ссылка недействительна или истекла } }
-  /auth/web/login:
+      tags:
+      - Auth
+      summary: Verify Email Link
+      operationId: verify_email_link_api_v1_auth_verify_email_link_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyLinkInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/resend-verification:
     post:
-      summary: Web login с cookie refresh-сессией
-      responses: { '200': { description: Сессия создана } }
-  /auth/web/refresh:
-    post:
-      summary: Обновить web-сессию по cookie
-      responses: { '200': { description: Access token обновлён }, '401': { description: Cookie недействителен } }
-  /auth/web/logout:
-    post:
-      summary: Завершить текущую web-сессию
-      responses: { '200': { description: Сессия завершена } }
-  /auth/web/logout-all:
-    post:
-      summary: Завершить все web-сессии
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Сессии завершены } }
+      tags:
+      - Auth
+      summary: Resend
+      operationId: resend_api_v1_auth_resend_verification_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
   /auth/mobile/login:
     post:
-      summary: Mobile login с токенами в JSON
-      responses: { '200': { description: Tokens }, '401': { description: Неверные данные } }
+      tags:
+      - Auth
+      summary: Mobile Login
+      operationId: mobile_login_api_v1_auth_mobile_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileTokens'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Mobile Login
+      operationId: mobile_login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+            example:
+              email: demo@example.com
+              password: ExamplePass123!
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/web/login:
+    post:
+      tags:
+      - Auth
+      summary: Web Login
+      operationId: web_login_api_v1_auth_web_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebTokens'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
   /auth/mobile/refresh:
     post:
-      summary: Обновить mobile refresh token
-      responses: { '200': { description: Tokens }, '401': { description: Token недействителен } }
+      tags:
+      - Auth
+      summary: Mobile Refresh
+      operationId: mobile_refresh_api_v1_auth_mobile_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileTokens'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Mobile Refresh
+      operationId: mobile_refresh_api_v1_auth_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/web/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Web Refresh
+      operationId: web_refresh_api_v1_auth_web_refresh_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebTokens'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
   /auth/mobile/logout:
     post:
-      summary: Завершить mobile-сессию
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Сессия завершена } }
+      tags:
+      - Auth
+      summary: Mobile Logout
+      operationId: mobile_logout_api_v1_auth_mobile_logout_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/web/logout:
+    post:
+      tags:
+      - Auth
+      summary: Web Logout
+      operationId: web_logout_api_v1_auth_web_logout_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/web/logout-all:
+    post:
+      tags:
+      - Auth
+      summary: Logout All
+      operationId: logout_all_api_v1_auth_web_logout_all_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+      security:
+      - HTTPBearer: []
+  /auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Logout All
+      operationId: logout_all_api_v1_auth_logout_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+      security:
+      - HTTPBearer: []
   /auth/sessions:
     get:
-      summary: Список собственных сессий
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Сессии текущего пользователя } }
+      tags:
+      - Auth
+      summary: Sessions
+      operationId: sessions_api_v1_auth_sessions_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SessionRead'
+                type: array
+                title: Response Sessions Api V1 Auth Sessions Get
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+      security:
+      - HTTPBearer: []
   /auth/sessions/{session_id}:
     delete:
-      summary: Отозвать собственную сессию
-      security: [{ bearerAuth: [] }]
-      parameters: [{ name: session_id, in: path, required: true, schema: { type: string } }]
-      responses: { '200': { description: Сессия отозвана }, '404': { description: Сессия не найдена } }
+      tags:
+      - Auth
+      summary: Revoke Session
+      operationId: revoke_session_api_v1_auth_sessions__session_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Session Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/session:
+    get:
+      tags:
+      - Auth
+      summary: Session
+      operationId: session_api_v1_auth_session_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontendUser'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+      security:
+      - HTTPBearer: []
+  /auth/forgot-password:
+    post:
+      tags:
+      - Auth
+      summary: Forgot
+      operationId: forgot_api_v1_auth_forgot_password_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /auth/reset-password:
+    post:
+      tags:
+      - Auth
+      summary: Reset
+      operationId: reset_api_v1_auth_reset_password_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPassword'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
   /profiles:
     get:
-      summary: Каталог опубликованных профилей
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Страница профилей } }
+      tags:
+      - Profiles
+      summary: List Profiles
+      operationId: list_profiles_api_v1_profiles_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 80
+          default: ''
+          title: Q
+      - name: role_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Role Id
+      - name: skill_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Skill Id
+      - name: work_format
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(remote|hybrid|onsite)$
+          - type: 'null'
+          title: Work Format
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicProfile'
+                title: Response List Profiles Api V1 Profiles Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /users/me:
+    get:
+      tags:
+      - Profiles
+      summary: Me
+      operationId: me_api_v1_users_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRead'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+  /profiles/me:
+    get:
+      tags:
+      - Profiles
+      summary: My Profile
+      operationId: my_profile_api_v1_profiles_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileRead'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+    patch:
+      tags:
+      - Profiles
+      summary: Edit Profile
+      operationId: edit_profile_api_v1_profiles_me_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+            example:
+              first_name: Demo
+              last_name: Developer
+              bio: Ищу команду для проекта
+              role_id: 1
+              visibility: published
+              work_format: remote
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+  /profiles/me/skills:
+    put:
+      tags:
+      - Profiles
+      summary: Set Skills
+      operationId: set_skills_api_v1_profiles_me_skills_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileSkills'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+  /profiles/{user_id}:
+    get:
+      tags:
+      - Profiles
+      summary: Get Profile
+      operationId: get_profile_api_v1_profiles__user_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfile'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /skills:
+    get:
+      tags:
+      - Catalogs
+      summary: Skills
+      operationId: skills_api_v1_skills_get
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 80
+          default: ''
+          title: Q
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogRead'
+                title: Response Skills Api V1 Skills Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /roles:
+    get:
+      tags:
+      - Catalogs
+      summary: Roles
+      operationId: roles_api_v1_roles_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogRead'
+                title: Response Roles Api V1 Roles Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /admin/skills:
+    post:
+      tags:
+      - Catalogs
+      summary: Create Skill
+      operationId: create_skill_api_v1_admin_skills_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogInput'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+  /admin/skills/{item_id}:
+    patch:
+      tags:
+      - Catalogs
+      summary: Edit Skill
+      operationId: edit_skill_api_v1_admin_skills__item_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /admin/roles:
+    post:
+      tags:
+      - Catalogs
+      summary: Create Role
+      operationId: create_role_api_v1_admin_roles_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogInput'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+  /admin/roles/{item_id}:
+    patch:
+      tags:
+      - Catalogs
+      summary: Edit Role
+      operationId: edit_role_api_v1_admin_roles__item_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /projects:
+    get:
+      tags:
+      - Projects
+      summary: List Projects
+      operationId: list_projects_api_v1_projects_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: mine
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Mine
+      - name: skill_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Skill Id
+      - name: role_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Role Id
+      - name: work_format
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(remote|hybrid|onsite)$
+          - type: 'null'
+          title: Work Format
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(project|company)$
+          - type: 'null'
+          title: Kind
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          default: ''
+          title: Q
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectRead'
+                title: Response List Projects Api V1 Projects Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+    post:
+      tags:
+      - Projects
+      summary: Create Project
+      operationId: create_project_api_v1_projects_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+            example:
+              title: Demo project
+              description: Ищем разработчика для учебного проекта.
+              skills:
+              - skill_id: 1
+                weight: 3
+              role_ids:
+              - 1
+              kind: project
+              work_format: remote
+              commitment: flexible
+              visibility: published
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
   /projects/mine:
     get:
-      summary: Проект текущего владельца
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Собственный проект }, '404': { description: Проект не создан } }
-  /onboarding:
+      tags:
+      - Projects
+      summary: My Project
+      operationId: my_project_api_v1_projects_mine_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ProjectRead'
+                - type: 'null'
+                title: Response My Project Api V1 Projects Mine Get
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+  /projects/{project_id}:
     get:
-      summary: Состояние onboarding текущего пользователя
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Состояние onboarding } }
+      tags:
+      - Projects
+      summary: Get Project
+      operationId: get_project_api_v1_projects__project_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Project Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
     put:
-      summary: Сохранить onboarding
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Обновлённое состояние onboarding } }
+      tags:
+      - Projects
+      summary: Edit Project
+      operationId: edit_project_api_v1_projects__project_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Project Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /projects/{project_id}/status:
+    patch:
+      tags:
+      - Projects
+      summary: Project Status
+      operationId: project_status_api_v1_projects__project_id__status_patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Project Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /admin/projects/{project_id}/status:
+    patch:
+      tags:
+      - Projects
+      summary: Moderate
+      operationId: moderate_api_v1_admin_projects__project_id__status_patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Project Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /recommendations/projects:
+    get:
+      tags:
+      - Recommendations
+      summary: Recommend Projects
+      operationId: recommend_projects_api_v1_recommendations_projects_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: role_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Role Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectScore'
+                title: Response Recommend Projects Api V1 Recommendations Projects
+                  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /projects/{project_id}/recommendations/candidates:
+    get:
+      tags:
+      - Recommendations
+      summary: Recommend Candidates
+      operationId: recommend_candidates_api_v1_projects__project_id__recommendations_candidates_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Project Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: role_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Role Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CandidateScore'
+                title: Response Recommend Candidates Api V1 Projects  Project Id  Recommendations
+                  Candidates Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
   /favorites:
     get:
-      summary: Список собственных сохранённых карточек
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Избранное } }
+      tags:
+      - Favorites
+      summary: List Favorites
+      operationId: list_favorites_api_v1_favorites_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: kind
+        in: query
+        required: true
+        schema:
+          enum:
+          - profile
+          - project
+          type: string
+          title: Kind
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  anyOf:
+                  - $ref: '#/components/schemas/PublicProfile'
+                  - $ref: '#/components/schemas/ProjectRead'
+                title: Response List Favorites Api V1 Favorites Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
   /favorites/{kind}/{target_id}:
     put:
-      summary: Сохранить профиль или проект
-      security: [{ bearerAuth: [] }]
+      tags:
+      - Favorites
+      summary: Save Favorite
+      operationId: save_favorite_api_v1_favorites__kind___target_id__put
+      security:
+      - HTTPBearer: []
       parameters:
-        - { name: kind, in: path, required: true, schema: { type: string, enum: [profile, project] } }
-        - { name: target_id, in: path, required: true, schema: { type: integer, minimum: 1 } }
-      responses: { '200': { description: Карточка сохранена } }
+      - name: kind
+        in: path
+        required: true
+        schema:
+          enum:
+          - profile
+          - project
+          type: string
+          title: Kind
+      - name: target_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Target Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
     delete:
-      summary: Удалить карточку из избранного
-      security: [{ bearerAuth: [] }]
+      tags:
+      - Favorites
+      summary: Remove Favorite
+      operationId: remove_favorite_api_v1_favorites__kind___target_id__delete
+      security:
+      - HTTPBearer: []
       parameters:
-        - { name: kind, in: path, required: true, schema: { type: string, enum: [profile, project] } }
-        - { name: target_id, in: path, required: true, schema: { type: integer, minimum: 1 } }
-      responses: { '204': { description: Карточка удалена } }
+      - name: kind
+        in: path
+        required: true
+        schema:
+          enum:
+          - profile
+          - project
+          type: string
+          title: Kind
+      - name: target_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Target Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /onboarding:
+    get:
+      tags:
+      - Onboarding
+      summary: Onboarding
+      operationId: onboarding_api_v1_onboarding_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingRead'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+  /projects/{project_id}/my-swipe:
+    put:
+      tags:
+      - Matches
+      summary: Student Swipe
+      operationId: student_swipe_api_v1_projects__project_id__my_swipe_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Project Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwipeInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SwipeRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /projects/{project_id}/candidates/{candidate_id}/swipe:
+    put:
+      tags:
+      - Matches
+      summary: Owner Swipe
+      operationId: owner_swipe_api_v1_projects__project_id__candidates__candidate_id__swipe_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Project Id
+      - name: candidate_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Candidate Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwipeInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SwipeRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '429':
+          description: Too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+              examples:
+                example:
+                  summary: Лимит запросов
+                  value:
+                    error: rate_limited
+  /matches:
+    get:
+      tags:
+      - Matches
+      summary: Matches
+      operationId: matches_api_v1_matches_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MatchRead'
+                title: Response Matches Api V1 Matches Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
   /matches/{match_id}:
     get:
-      summary: Детали match, доступные только участникам
-      security: [{ bearerAuth: [] }]
-      parameters: [{ name: match_id, in: path, required: true, schema: { type: integer, minimum: 1 } }]
-      responses: { '200': { description: Match }, '403': { description: Нет доступа }, '404': { description: Match не найден } }
+      tags:
+      - Matches
+      summary: Match Detail
+      operationId: match_detail_api_v1_matches__match_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: match_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Match Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /matches/{match_id}/chat-access:
+    get:
+      tags:
+      - Matches
+      summary: Chat Access
+      operationId: chat_access_api_v1_matches__match_id__chat_access_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: match_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Match Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatAccessRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /matches/{match_id}/chat-send-access:
+    post:
+      tags:
+      - Matches
+      summary: Chat Send Access
+      operationId: chat_send_access_api_v1_matches__match_id__chat_send_access_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: match_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Match Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatAccessRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /matches/{match_id}/join:
+    post:
+      tags:
+      - Matches
+      summary: Join
+      operationId: join_api_v1_matches__match_id__join_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: match_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Match Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
   /notifications:
     get:
-      summary: Собственные уведомления
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Уведомления текущего пользователя } }
+      tags:
+      - Notifications
+      summary: List Notifications
+      operationId: list_notifications_api_v1_notifications_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationRead'
+                title: Response List Notifications Api V1 Notifications Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
   /notifications/unread-count:
     get:
-      summary: Число непрочитанных уведомлений
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Unread count } }
+      tags:
+      - Notifications
+      summary: Unread Count
+      operationId: unread_count_api_v1_notifications_unread_count_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCountRead'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
   /notifications/{notification_id}/read:
     patch:
-      summary: Отметить своё уведомление прочитанным
-      security: [{ bearerAuth: [] }]
-      parameters: [{ name: notification_id, in: path, required: true, schema: { type: integer, minimum: 1 } }]
-      responses: { '200': { description: Уведомление обновлено }, '404': { description: Уведомление не найдено } }
+      tags:
+      - Notifications
+      summary: Mark Read
+      operationId: mark_read_api_v1_notifications__notification_id__read_patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: notification_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Notification Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
   /notifications/read-all:
     post:
-      summary: Отметить все свои уведомления прочитанными
-      security: [{ bearerAuth: [] }]
-      responses: { '200': { description: Уведомления обновлены } }
+      tags:
+      - Notifications
+      summary: Mark All Read
+      operationId: mark_all_read_api_v1_notifications_read_all_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
 components:
-  parameters:
-    ProjectId:
-      name: project_id
-      in: path
-      required: true
-      schema: { type: integer, minimum: 1 }
-    ItemId:
-      name: item_id
-      in: path
-      required: true
-      schema: { type: integer, minimum: 1 }
-  securitySchemes:
-    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
-    EmailInput:
-      type: object
-      required: [email]
-      properties: { email: { type: string, format: email } }
-    Register:
-      type: object
-      required: [username, email, password]
+    CandidateScore:
       properties:
-        username: { type: string, minLength: 1, maxLength: 50 }
-        email: { type: string, format: email }
-        password: { type: string, minLength: 8, maxLength: 128, format: password }
-    Login:
+        profile:
+          $ref: '#/components/schemas/PublicProfile'
+        score:
+          type: number
+          title: Score
+        matched_skill_ids:
+          items:
+            type: integer
+          type: array
+          title: Matched Skill Ids
       type: object
-      required: [email, password]
+      required:
+      - profile
+      - score
+      - matched_skill_ids
+      title: CandidateScore
+    CardStatus:
       properties:
-        email: { type: string, format: email }
-        password: { type: string, format: password }
-    VerifyEmail:
-      allOf:
-        - { $ref: '#/components/schemas/EmailInput' }
-        - type: object
-          required: [code]
-          properties: { code: { type: string, pattern: '^\\d{6}$' } }
-    Refresh:
+        exists:
+          type: boolean
+          title: Exists
+        complete:
+          type: boolean
+          title: Complete
+        visibility:
+          anyOf:
+          - type: string
+            enum:
+            - draft
+            - published
+            - hidden
+          - type: 'null'
+          title: Visibility
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - open
+            - closed
+            - blocked
+          - type: 'null'
+          title: Status
       type: object
-      required: [refresh_token]
-      properties: { refresh_token: { type: string } }
-    ResetPassword:
-      allOf:
-        - { $ref: '#/components/schemas/VerifyEmail' }
-        - type: object
-          required: [password, password_confirm]
-          properties:
-            password: { type: string, minLength: 8, maxLength: 128, format: password }
-            password_confirm: { type: string, format: password }
-    Tokens:
-      type: object
-      required: [access_token, refresh_token, expires_in]
-      properties:
-        access_token: { type: string }
-        refresh_token: { type: string }
-        token_type: { type: string, default: bearer }
-        expires_in: { type: integer }
+      required:
+      - exists
+      - complete
+      - visibility
+      title: CardStatus
     CatalogInput:
-      type: object
-      required: [name]
       properties:
-        name: { type: string, minLength: 1, maxLength: 80 }
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      title: CatalogInput
+    CatalogRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - id
+      - name
+      title: CatalogRead
+    ChatAccessRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        project_id:
+          type: integer
+          title: Project Id
+        candidate_id:
+          type: integer
+          title: Candidate Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        room_key:
+          type: string
+          title: Room Key
+        project:
+          $ref: '#/components/schemas/MatchProjectSummary'
+        candidate:
+          $ref: '#/components/schemas/MatchCandidateSummary'
+        allowed:
+          type: boolean
+          title: Allowed
+        current_user_id:
+          type: integer
+          title: Current User Id
+        project_owner_id:
+          type: integer
+          title: Project Owner Id
+        expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Expires At
+      type: object
+      required:
+      - id
+      - project_id
+      - candidate_id
+      - created_at
+      - room_key
+      - project
+      - candidate
+      - allowed
+      - current_user_id
+      - project_owner_id
+      - expires_at
+      title: ChatAccessRead
+    EmailInput:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          format: email
+          title: Email
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      title: EmailInput
+    FrontendUser:
+      properties:
+        id:
+          type: string
+          title: Id
+        username:
+          type: string
+          title: Username
+        email:
+          type: string
+          title: Email
+        onboardingMode:
+          type: string
+          enum:
+          - developer
+          - project
+          title: Onboardingmode
+        createdAt:
+          type: string
+          format: date-time
+          title: Createdat
+      type: object
+      required:
+      - id
+      - username
+      - email
+      - onboardingMode
+      - createdAt
+      title: FrontendUser
+      description: The TypeScript AuthService-compatible view of the current user.
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Login:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Password
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - password
+      title: Login
+    MatchCandidateSummary:
+      properties:
+        user_id:
+          type: integer
+          title: User Id
+        display_name:
+          type: string
+          title: Display Name
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+      type: object
+      required:
+      - user_id
+      - display_name
+      - headline
+      - avatar_url
+      title: MatchCandidateSummary
+    MatchProjectSummary:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+        owner_id:
+          type: integer
+          title: Owner Id
+        kind:
+          type: string
+          enum:
+          - project
+          - company
+          title: Kind
+      type: object
+      required:
+      - id
+      - title
+      - owner_id
+      - kind
+      title: MatchProjectSummary
+    MatchRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        project_id:
+          type: integer
+          title: Project Id
+        candidate_id:
+          type: integer
+          title: Candidate Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        room_key:
+          type: string
+          title: Room Key
+        project:
+          $ref: '#/components/schemas/MatchProjectSummary'
+        candidate:
+          $ref: '#/components/schemas/MatchCandidateSummary'
+      type: object
+      required:
+      - id
+      - project_id
+      - candidate_id
+      - created_at
+      - room_key
+      - project
+      - candidate
+      title: MatchRead
+    Message:
+      properties:
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - message
+      title: Message
+    MobileTokens:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        expires_in:
+          type: integer
+          title: Expires In
+        refresh_token:
+          type: string
+          title: Refresh Token
+        refresh_expires_in:
+          type: integer
+          title: Refresh Expires In
+        session_id:
+          type: string
+          title: Session Id
+      type: object
+      required:
+      - access_token
+      - expires_in
+      - refresh_token
+      - refresh_expires_in
+      - session_id
+      title: MobileTokens
     ModerationInput:
-      type: object
-      required: [status]
       properties:
-        status: { type: string, enum: [open, blocked] }
+        status:
+          type: string
+          enum:
+          - open
+          - blocked
+          title: Status
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      title: ModerationInput
+    NotificationRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        type:
+          type: string
+          enum:
+          - match_created
+          - project_joined
+          title: Type
+        payload:
+          additionalProperties:
+            anyOf:
+            - type: integer
+            - type: string
+          type: object
+          title: Payload
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        read_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Read At
+      type: object
+      required:
+      - id
+      - type
+      - payload
+      - created_at
+      - read_at
+      title: NotificationRead
+    OnboardingRead:
+      properties:
+        mode:
+          type: string
+          enum:
+          - developer
+          - project
+          title: Mode
+        profile:
+          $ref: '#/components/schemas/CardStatus'
+        project:
+          $ref: '#/components/schemas/CardStatus'
+        next_setup:
+          type: string
+          enum:
+          - profile
+          - project
+          - none
+          title: Next Setup
+        can_create_project:
+          type: boolean
+          title: Can Create Project
+      type: object
+      required:
+      - mode
+      - profile
+      - project
+      - next_setup
+      - can_create_project
+      title: OnboardingRead
+    ProfileRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        user_id:
+          type: integer
+          title: User Id
+        username:
+          type: string
+          title: Username
+        first_name:
+          type: string
+          title: First Name
+        last_name:
+          type: string
+          title: Last Name
+        bio:
+          type: string
+          title: Bio
+        birth_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Birth Date
+        github_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Github Url
+        experience:
+          type: string
+          title: Experience
+        interests:
+          type: string
+          title: Interests
+        role_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Role Id
+        visibility:
+          type: string
+          enum:
+          - draft
+          - published
+          - hidden
+          title: Visibility
+        work_format:
+          type: string
+          enum:
+          - remote
+          - hybrid
+          - onsite
+          title: Work Format
+        skills:
+          items:
+            $ref: '#/components/schemas/SkillLevel'
+          type: array
+          title: Skills
+      type: object
+      required:
+      - id
+      - user_id
+      - username
+      - first_name
+      - last_name
+      - bio
+      - birth_date
+      - github_url
+      - experience
+      - interests
+      - role_id
+      - visibility
+      - work_format
+      - skills
+      title: ProfileRead
     ProfileSkills:
-      type: object
-      required: [skills]
       properties:
         skills:
-          type: array
           items:
-            type: object
-            required: [skill_id, level]
-            properties:
-              skill_id: { type: integer, minimum: 1 }
-              level: { type: integer, minimum: 1, maximum: 5 }
+            $ref: '#/components/schemas/SkillLevel'
+          type: array
+          maxItems: 100
+          title: Skills
+      additionalProperties: false
+      type: object
+      required:
+      - skills
+      title: ProfileSkills
+    ProfileUpdate:
+      properties:
+        first_name:
+          type: string
+          maxLength: 80
+          title: First Name
+          default: ''
+        last_name:
+          type: string
+          maxLength: 80
+          title: Last Name
+          default: ''
+        bio:
+          type: string
+          maxLength: 3000
+          title: Bio
+          default: ''
+        birth_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Birth Date
+        github_url:
+          anyOf:
+          - type: string
+            maxLength: 2083
+            minLength: 1
+            format: uri
+          - type: 'null'
+          title: Github Url
+        experience:
+          type: string
+          maxLength: 3000
+          title: Experience
+          default: ''
+        interests:
+          type: string
+          maxLength: 2000
+          title: Interests
+          default: ''
+        role_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Role Id
+        visibility:
+          type: string
+          enum:
+          - draft
+          - published
+          - hidden
+          title: Visibility
+          default: draft
+        work_format:
+          type: string
+          enum:
+          - remote
+          - hybrid
+          - onsite
+          title: Work Format
+          default: remote
+      additionalProperties: false
+      type: object
+      title: ProfileUpdate
     ProjectInput:
-      type: object
-      required: [title, description]
       properties:
-        title: { type: string, minLength: 3, maxLength: 150 }
-        description: { type: string, minLength: 10, maxLength: 10000 }
+        title:
+          type: string
+          maxLength: 150
+          minLength: 3
+          title: Title
+        description:
+          type: string
+          maxLength: 10000
+          minLength: 10
+          title: Description
         skills:
+          items:
+            $ref: '#/components/schemas/SkillWeight'
+          type: array
+          maxItems: 100
+          title: Skills
+        role_ids:
+          items:
+            type: integer
+          type: array
+          maxItems: 20
+          title: Role Ids
+        kind:
+          type: string
+          enum:
+          - project
+          - company
+          title: Kind
+          default: project
+        work_format:
+          type: string
+          enum:
+          - remote
+          - hybrid
+          - onsite
+          title: Work Format
+          default: remote
+        commitment:
+          type: string
+          enum:
+          - full_time
+          - part_time
+          - flexible
+          title: Commitment
+          default: flexible
+        website_url:
+          anyOf:
+          - type: string
+            maxLength: 2083
+            minLength: 1
+            format: uri
+          - type: 'null'
+          title: Website Url
+        logo_url:
+          anyOf:
+          - type: string
+            maxLength: 2083
+            minLength: 1
+            format: uri
+          - type: 'null'
+          title: Logo Url
+        visibility:
+          type: string
+          enum:
+          - draft
+          - published
+          - hidden
+          title: Visibility
+          default: draft
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - description
+      title: ProjectInput
+    ProjectRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        owner_id:
+          type: integer
+          title: Owner Id
+        title:
+          type: string
+          title: Title
+        description:
+          type: string
+          title: Description
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        skills:
+          items:
+            $ref: '#/components/schemas/SkillWeight'
+          type: array
+          title: Skills
+        role_ids:
+          items:
+            type: integer
+          type: array
+          title: Role Ids
+        kind:
+          type: string
+          enum:
+          - project
+          - company
+          title: Kind
+        work_format:
+          type: string
+          enum:
+          - remote
+          - hybrid
+          - onsite
+          title: Work Format
+        commitment:
+          type: string
+          enum:
+          - full_time
+          - part_time
+          - flexible
+          title: Commitment
+        website_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Website Url
+        logo_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Logo Url
+        visibility:
+          type: string
+          enum:
+          - draft
+          - published
+          - hidden
+          title: Visibility
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - owner_id
+      - title
+      - description
+      - status
+      - created_at
+      - skills
+      - role_ids
+      - kind
+      - work_format
+      - commitment
+      - website_url
+      - logo_url
+      - visibility
+      - updated_at
+      title: ProjectRead
+    ProjectScore:
+      properties:
+        project:
+          $ref: '#/components/schemas/ProjectRead'
+        score:
+          type: number
+          title: Score
+        matched_skill_ids:
+          items:
+            type: integer
+          type: array
+          title: Matched Skill Ids
+      type: object
+      required:
+      - project
+      - score
+      - matched_skill_ids
+      title: ProjectScore
+    PublicProfile:
+      properties:
+        user_id:
+          type: integer
+          title: User Id
+        username:
+          type: string
+          title: Username
+        first_name:
+          type: string
+          title: First Name
+        last_name:
+          type: string
+          title: Last Name
+        bio:
+          type: string
+          title: Bio
+        github_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Github Url
+        experience:
+          type: string
+          title: Experience
+        interests:
+          type: string
+          title: Interests
+        role_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Role Id
+        work_format:
+          type: string
+          enum:
+          - remote
+          - hybrid
+          - onsite
+          title: Work Format
+        skills:
+          items:
+            $ref: '#/components/schemas/SkillLevel'
+          type: array
+          title: Skills
+      type: object
+      required:
+      - user_id
+      - username
+      - first_name
+      - last_name
+      - bio
+      - github_url
+      - experience
+      - interests
+      - role_id
+      - work_format
+      - skills
+      title: PublicProfile
+    RefreshInput:
+      properties:
+        refresh_token:
+          type: string
+          maxLength: 4096
+          minLength: 1
+          title: Refresh Token
+      additionalProperties: false
+      type: object
+      required:
+      - refresh_token
+      title: RefreshInput
+    Register:
+      properties:
+        username:
+          type: string
+          maxLength: 50
+          minLength: 1
+          title: Username
+        email:
+          type: string
+          maxLength: 254
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Password
+        mode:
+          type: string
+          enum:
+          - developer
+          - project
+          title: Mode
+        password_confirm:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: Password Confirm
+      additionalProperties: false
+      type: object
+      required:
+      - username
+      - email
+      - password
+      - mode
+      title: Register
+    ResetPassword:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          format: email
+          title: Email
+        code:
+          type: string
+          pattern: ^\d{6}$
+          title: Code
+        password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Password
+        password_confirm:
+          type: string
+          maxLength: 128
+          title: Password Confirm
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - code
+      - password
+      - password_confirm
+      title: ResetPassword
+    SessionRead:
+      properties:
+        id:
+          type: string
+          title: Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        last_used_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Used At
+        expires_at:
+          type: integer
+          title: Expires At
+        revoked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Revoked At
+        revocation_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Revocation Reason
+        user_agent:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Agent
+      type: object
+      required:
+      - id
+      - created_at
+      - last_used_at
+      - expires_at
+      - revoked_at
+      - revocation_reason
+      - user_agent
+      title: SessionRead
+    SkillLevel:
+      properties:
+        skill_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Skill Id
+        level:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Level
+      additionalProperties: false
+      type: object
+      required:
+      - skill_id
+      - level
+      title: SkillLevel
+    SkillWeight:
+      properties:
+        skill_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Skill Id
+        weight:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Weight
+      additionalProperties: false
+      type: object
+      required:
+      - skill_id
+      - weight
+      title: SkillWeight
+    StatusInput:
+      properties:
+        status:
+          type: string
+          enum:
+          - open
+          - closed
+          title: Status
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      title: StatusInput
+    SwipeInput:
+      properties:
+        decision:
+          type: string
+          enum:
+          - like
+          - pass
+          title: Decision
+      additionalProperties: false
+      type: object
+      required:
+      - decision
+      title: SwipeInput
+    SwipeRead:
+      properties:
+        decision:
+          type: string
+          title: Decision
+        match:
+          anyOf:
+          - $ref: '#/components/schemas/MatchRead'
+          - type: 'null'
+      type: object
+      required:
+      - decision
+      - match
+      title: SwipeRead
+    Tokens:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        expires_in:
+          type: integer
+          title: Expires In
+        refresh_token:
+          type: string
+          title: Refresh Token
+        refresh_expires_in:
+          type: integer
+          title: Refresh Expires In
+        session_id:
+          type: string
+          title: Session Id
+      type: object
+      required:
+      - access_token
+      - expires_in
+      - refresh_token
+      - refresh_expires_in
+      - session_id
+      title: Tokens
+      description: Deprecated transport alias kept for existing clients.
+    UnreadCountRead:
+      properties:
+        unread_count:
+          type: integer
+          title: Unread Count
+      type: object
+      required:
+      - unread_count
+      title: UnreadCountRead
+    UserRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        username:
+          type: string
+          title: Username
+        email:
+          type: string
+          title: Email
+        is_active:
+          type: boolean
+          title: Is Active
+        is_verified:
+          type: boolean
+          title: Is Verified
+        is_admin:
+          type: boolean
+          title: Is Admin
+        onboarding_mode:
+          type: string
+          enum:
+          - developer
+          - project
+          title: Onboarding Mode
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - username
+      - email
+      - is_active
+      - is_verified
+      - is_admin
+      - onboarding_mode
+      - created_at
+      title: UserRead
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    Verify:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          format: email
+          title: Email
+        code:
+          type: string
+          pattern: ^\d{6}$
+          title: Code
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - code
+      title: Verify
+    VerifyLinkInput:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          format: email
+          title: Email
+        token:
+          type: string
+          maxLength: 512
+          minLength: 32
+          title: Token
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - token
+      title: VerifyLinkInput
+    WebTokens:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        expires_in:
+          type: integer
+          title: Expires In
+        csrf_token:
+          type: string
+          title: Csrf Token
+      type: object
+      required:
+      - access_token
+      - expires_in
+      - csrf_token
+      title: WebTokens
+    ApiError:
+      type: object
+      properties:
+        detail:
+          description: HTTP error detail; may be a message or structured data.
+          oneOf:
+          - type: string
+          - type: object
+            additionalProperties: true
+          - type: array
+            items:
+              type: object
+              additionalProperties: true
+        request_id:
+          type: string
+          description: Present for unexpected server errors.
+      required:
+      - detail
+    ValidationErrorItem:
+      type: object
+      properties:
+        loc:
           type: array
           items:
-            type: object
-            required: [skill_id, weight]
-            properties:
-              skill_id: { type: integer, minimum: 1 }
-              weight: { type: integer, minimum: 1, maximum: 5 }
-        role_ids: { type: array, items: { type: integer, minimum: 1 } }
-    Swipe:
+            oneOf:
+            - type: string
+            - type: integer
+        msg:
+          type: string
+        type:
+          type: string
+      required:
+      - loc
+      - msg
+      - type
+    ValidationErrorResponse:
       type: object
-      required: [decision]
-      properties: { decision: { type: string, enum: [like, pass] } }
+      properties:
+        detail:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationErrorItem'
+      required:
+      - detail
+    RateLimitError:
+      type: object
+      properties:
+        error:
+          type: string
+          enum:
+          - rate_limited
+      required:
+      - error
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
+servers:
+- url: /api/v1
+  description: Core API base path

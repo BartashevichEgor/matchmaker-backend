@@ -79,7 +79,3 @@ Backend-часть закрыта в `chat-service`: модель `conversation`
 read-state и негативный e2e-тест «постороннему доступ запрещён». Для полного
 закрытия клиентской задачи остаётся UI-интеграция web/KMP и запуск этих
 интеграционных тестов с PostgreSQL.
-
-## 6/5. План релизов и CHANGELOG
-
-Полный ответ: [sprint-6-5-release-management.md](sprint-6-5-release-management.md).

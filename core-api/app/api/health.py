@@ -19,7 +19,7 @@ def ping() -> dict[str, str]:
 
 
 @router.get("/health", response_model=None)
-@router.get("/api/health", include_in_schema=False, response_model=None)
+@router.get("/api/health", response_model=None)
 def health(db: Db):
     """Return only an operational health signal; never expose dependency errors."""
     settings = get_settings()

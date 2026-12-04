@@ -1,64 +1,76 @@
 # Отчёт 5/5 — структура репозитория и документация проекта
 
-Дата среза: 26.11.2026. Проект: **Matchmaker** — платформа поиска команд для
-проектов и хакатонов.
+Срез обновлён 4 декабря 2026 года. Спринт 5 проходил 26 октября — 8 ноября
+2026 года; этот документ описывает состояние артефактов сейчас и не меняет
+историю спринта. Отчёт не заменяет Jira history/worklog, реальные скриншоты
+доски, подтверждение преподавателю в Google Drive или командную проверку.
 
-## Документация как код
+## Результат по заданиям
 
-| Требование | Артефакт | Проверка |
+| Область | Артефакт | Результат и ограничение доказательств |
 | --- | --- | --- |
-| Общая навигация | [`docs/README.md`](../README.md) | относительные ссылки открываются в GitHub |
-| Участие в разработке | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | есть ветки, PR, DoD и review |
-| Контракт API | [`api/openapi.yaml`](../../api/openapi.yaml) | сравнивается с `/openapi.json` FastAPI |
-| Архитектурные решения | [`docs/adr/`](../adr/) | ADR-0001, ADR-0002 |
-| C4 | [`docs/c4/`](../c4/) | исходники PlantUML и SVG-представления |
-| Данные | [`docs/database.md`](../database.md), [`docs/uml/schema.puml`](../uml/schema.puml) | PostgreSQL-схема и ERD |
-| Развёртывание | [`docs/deployment.md`](../deployment.md), [`deploy/`](../../deploy/) | Docker Compose, `.env.example`, health-check |
-| Релизы | [`docs/release-plan.md`](../release-plan.md), [`CHANGELOG.md`](../../CHANGELOG.md) | этапы и факт изменений |
+| README и навигация | [`README.md`](../../README.md), [`docs/README.md`](../README.md) | Описаны два отдельных репозитория и единая точка запуска Docker; Compose config/build/up и HTTP smoke прошли. |
+| Правила команды | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | Описаны ветки, PR/review, правила коммитов и порядок участия в разработке. |
+| REST API | [`api/openapi.yaml`](../../api/openapi.yaml) | Схема экспортируется из FastAPI; `/api/health` включён. YAML разобран парсером; число путей зависит от runtime экспорта. |
+| Архитектура и база | [`ADR`](../adr/), [`C4`](../c4/), [`database.md`](../database.md) | Документы и исходники диаграмм находятся в backend-репозитории; внешняя публикация SVG/рендеров отдельно не перепроверялась в этом срезе. |
+| Docker и клиент-сервер | [`deployment.md`](../deployment.md), [`deploy/docker-compose.yml`](../../deploy/docker-compose.yml), frontend Dockerfile/nginx | Compose собирает frontend из соседнего frontend-репозитория; наружу опубликован пользовательский вход `8080`, `/api/health` и страница статуса. Проверка build/up и HTTP smoke описаны ниже. |
+| Трассируемость | [`traceability.md`](../requirements/traceability.md) | Связаны фактические исходники и тесты; формальные BR/US/UC/FR/TC и Jira keys не выдуманы, поскольку приложенное ТЗ — незаполненный шаблон. Полнота матрицы пока не может быть подтверждена. |
+| План и история версий | [`release-plan.md`](../release-plan.md), [`CHANGELOG.md`](../../CHANGELOG.md) | График проекта и CHANGELOG отражают фактически выпущенный `v0.2.0` в обоих репозиториях. |
 
-## Состав и ответственность команды
+## Исправления по результатам проверки отчёта
 
-| Участник | Роль | Подтверждённый вклад |
-| --- | --- | --- |
-| Егор Барташевич | Lead Backend / DevOps | FastAPI, PostgreSQL/миграции, JWT, OpenAPI, deploy, health, тесты и документация. Commits `0db7533`, `e89bbda`, `fd478dd`, `0d8ffb7` и др. |
-| Роман Онисимов (`onissya`) | Web Frontend | React layout/auth/profile/catalog, responsive UI, планы реализации. Commits `d6cf2c7`, `0d8b9aa`, `c667288`, `30a286d`, `32c20f5`, `7a02a78`, `3bc1db6`, `98e4454`. |
-| Алина Цыбулькина | iOS/KMP / QA | KMP экраны, auth-модели и тесты; позднее — frontend API/profile/catalog. Commit `8ce515f`, merge `62ea…`; в отдельном frontend-репозитории — `93fddd9` и последующие. |
-| Вероника Соболь | UI/UX / Technical Writer | Макеты и UI-требования в Figma/Drive. Прямой Git-коммит под этим именем не найден, поэтому код ей не приписывается. |
+1. Добавлена сборка Web-контейнера, same-origin прокси для REST и WebSocket,
+   `GET /api/health` и страница проверки состояния. Изменения разделены между
+   backend PR #8 и frontend веткой, потому что репозитории независимы.
+2. Корневой Compose включает `deploy/docker-compose.yml`, чтобы не содержать
+   вторую независимую конфигурацию. Старые PostgreSQL 16 volumes не удаляются и
+   не мигрируются автоматически; для существующих данных документирован backup
+   и перенос в PostgreSQL 17.
+3. `/api/health` больше не исключён из OpenAPI; YAML перегенерирован из runtime.
+4. Матрица отличает классы NFR из шаблона ТЗ от конкретных измеримых критериев и
+   явно оставляет неподтверждённые связи как пробелы.
+5. В плане указаны версии и даты проекта; CHANGELOG содержит историю изменений.
+6. CONTRIBUTING описывает ветки, коммиты, PR и ревью в соответствии с
+   документацией команды.
+7. Дата среза и статусы отчёта обновлены на 4 декабря; проверенные результаты не выдаются
+   за состоявшиеся релизы, E2E или внешнее подтверждение.
 
-В истории есть merge PR от Романа (`c50735c`) и merge изменений Алины
-(`62ea…`). Для каждого следующего PR применяется правило из CONTRIBUTING:
-автор описывает ручную проверку, минимум один reviewer проверяет контракт и
-Definition of Done до merge.
+## Проверки этого среза
 
-## Структура репозитория
+- Frontend: Vitest — 54 passed; production `npm run build` прошёл.
+- Backend: pytest — 66 passed, 4 skipped; Ruff check прошёл.
+- OpenAPI экспортирован; YAML валиден, `GET /api/health` присутствует.
+- `docker compose config --quiet` прошёл; все backend/chat/frontend образы
+  собраны; `docker compose up --build -d --wait` дождался health всех сервисов.
+  Через `http://127.0.0.1:8080` получены успешные ответы Web и `/api/health`,
+  а `/health-check.html` отдал HTTP 200. Полный пользовательский браузерный
+  сценарий регистрации и переписки отдельно не проходил.
+- Candidate-образы `v0.2.0-rc.1` скачаны из GHCR и подняты через Compose;
+  все сервисы стали `healthy`, `/` и `/health-check.html` вернули HTTP 200,
+  а `/api/health` вернул `UP` с PostgreSQL.
+- Теги и GitHub Releases `v0.2.0` созданы в backend и frontend; публикация
+  образов проверена по candidate-тегу. Финальные образы `v0.2.0` доступны в GHCR.
+- Автоматическая миграция прежних PostgreSQL volumes не проверялась.
+- Jira screenshots и worklog должны подтверждаться материалами реальной доски.
 
-```
-matchmaker-backend-new/
-├── core-api/        FastAPI, SQLAlchemy, Alembic, pytest, OpenAPI runtime
-├── frontend/web/    React + TypeScript web-клиент и тесты
-├── chat-service/    Node.js WebSocket group-chat MVP и протокольные тесты
-├── api/             статическая OpenAPI-спецификация
-├── deploy/          Compose и пример окружения
-├── docs/            архитектура, БД, C4, ADR, планы, отчёты
-└── start-demo.ps1   локальный запуск демонстрации
-```
+## Что ещё требуется для сдачи
 
-## Как воспроизвести проверку
+Перед отправкой отчёта приложить реальные скриншоты Jira и worklog. ТЗ и
+матрица трассируемости остаются неполными, поскольку в приложенном ТЗ нет
+подтверждённых идентификаторов требований. Полный пользовательский browser E2E
+регистрации и переписки отдельно не проверялся. Frontend PR #11 создан текущим
+GitHub-аккаунтом, поэтому независимое одобрение для него не было возможно;
+backend PR #8 прошёл review до слияния.
 
-```powershell
-cd core-api; python -m pytest -q
-cd ../frontend/web; npm test; npm run build
-cd ../../chat-service; npm test
-```
+## Текст ответа для Moodle
 
-Запуск и сетевые переменные описаны в [`docs/deployment.md`](../deployment.md).
-Документ не утверждает, что функции без endpoint/теста готовы: file-avatar,
-личные сообщения и постоянная история чата остаются в Product Backlog.
+> Документация Matchmaker оформлена в backend-репозитории в формате Docs as
+> Code; Web и iOS/KMP находятся в отдельном frontend-репозитории. Обновлены
+> Docker-связка клиента и сервера, OpenAPI, матрица трассируемости, план
+> версий и отчёт состояния. В отчёте отделены проверенные исходники/тесты от
+> пунктов, которые требуют заполнения ТЗ, Jira доказательств и запуска Docker.
+> Скриншоты и worklog нужно приложить отдельно из реальной доски перед сдачей.
 
-## Текст для Moodle
-
-> Групповой отчёт 5/5: документация проекта хранится в репозитории в формате
-> Docs as Code. Она включает README, CONTRIBUTING, OpenAPI, ADR, C4, схему БД,
-> развёртывание, план релизов и CHANGELOG. Ссылки приведены в данном документе.
-> Вклад участников подтверждён историей Git; пункты, не реализованные в коде,
-> не отмечены как выполненные.
+Ссылки на репозитории: [backend](https://github.com/BartashevichEgor/matchmaker-backend),
+[frontend](https://github.com/BartashevichEgor/matchmaker-frontend),
+[папка документации команды в Drive](https://drive.google.com/drive/u/0/folders/1Amm7irYx93f7Hjw_lVNumPYQJOZDVs1Z).

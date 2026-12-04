@@ -50,8 +50,6 @@ def test_empty_database_upgrades_and_creates_catalog_indexes(tmp_path):
         command.upgrade(config, "head")
 
     engine.dispose()
-
-
 def test_skill_identity_migration_merges_and_restores_relations(tmp_path):
     database_path = tmp_path / "skill-identity-migration.db"
     engine = create_engine(f"sqlite:///{database_path}")

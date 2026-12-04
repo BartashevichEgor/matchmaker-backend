@@ -1,30 +1,35 @@
-# Mailpit local email verification
+# Локальная проверка почты через Mailpit
 
-Mailpit is the local SMTP inbox for Matchmaker development. It receives verification and password-reset messages without sending anything to real email addresses.
+Mailpit — локальный SMTP-почтовый ящик для разработки Matchmaker. Он принимает
+письма подтверждения и восстановления пароля, не отправляя их на реальные адреса.
 
-The current Compose configuration is:
+В текущей конфигурации Compose используются:
 
-- API SMTP host: `mailpit`
-- SMTP port inside Compose: `1025`
-- Mailpit web inbox: <http://localhost:8025>
-- API address: <http://127.0.0.1:8000>
-- Development sender: `noreply@example.com`
+- SMTP-хост API: `mailpit`
+- SMTP-порт внутри Compose: `1025`
+- Веб-интерфейс Mailpit: <http://localhost:8025>
+- Адрес API: <http://127.0.0.1:8000>
+- Адрес отправителя для разработки: `noreply@example.com`
 
-Match, like, project-join and chat notifications are in-app notifications in the MVP. They do not appear in Mailpit. Mailpit is used for account verification and password-reset email flows.
+Уведомления о совпадениях, отметках «нравится», вступлении в проект и сообщениях
+чата в MVP показываются внутри приложения и не попадают в Mailpit. Mailpit
+используется для подтверждения аккаунта и восстановления пароля.
 
-## Start the local stack
+## Запуск локального стенда
 
-From PowerShell, run these commands from the `backend` directory:
+Откройте PowerShell в родительском каталоге репозитория и выполните:
 
 ```powershell
 Set-Location backend
 Copy-Item .env.example .env
 ```
 
-Open `backend/.env` and set local-only values. The Compose file requires both variables:
+Откройте `backend/.env` и задайте локальные значения. Compose требует пароль
+основной базы данных, пароль базы чата и секрет JWT:
 
 ```dotenv
 POSTGRES_PASSWORD=local-dev-only
+CHAT_POSTGRES_PASSWORD=local-chat-dev-only
 JWT_SECRET=local-dev-secret-change-me-12345678901234567890
 ```
 
@@ -37,17 +42,20 @@ docker compose --env-file .env -f deploy/docker-compose.yml up -d --wait
 docker compose --env-file .env -f deploy/docker-compose.yml ps
 ```
 
-Open the inbox:
+Откройте почтовый ящик:
 
 ```powershell
 Start-Process http://localhost:8025
 ```
 
-The backend container is configured to use `MAIL_MODE=smtp`, `MAIL_SERVER=mailpit` and `MAIL_PORT=1025`. The browser uses port `8025` for the Mailpit UI; it is not the SMTP port.
+Контейнер backend настроен на `MAIL_MODE=smtp`, `MAIL_SERVER=mailpit` и
+`MAIL_PORT=1025`. В браузере для интерфейса Mailpit используется порт `8025`;
+это не SMTP-порт.
 
-## Verify a new account
+## Проверка нового аккаунта
 
-Use a test address. It does not need to be a real mailbox because Mailpit captures the message locally.
+Используйте тестовый адрес. Он не обязан быть настоящим почтовым ящиком:
+Mailpit перехватывает письмо локально.
 
 ```powershell
 $registration = @{
@@ -64,14 +72,14 @@ Invoke-RestMethod `
   -Body $registration
 ```
 
-In Mailpit:
+В Mailpit:
 
-1. Search for `mailpit-user@example.test`.
-2. Open the newest Matchmaker message.
-3. Confirm the sender is `noreply@matchmaker.local`.
-4. Copy the six-digit verification code from the message.
+1. Найдите `mailpit-user@example.test`.
+2. Откройте последнее письмо Matchmaker.
+3. Убедитесь, что отправитель — `noreply@example.com`.
+4. Скопируйте из письма шестизначный код подтверждения.
 
-Verify the code through the API:
+Подтвердите код через API:
 
 ```powershell
 $verification = @{
@@ -86,16 +94,18 @@ Invoke-RestMethod `
   -Body $verification
 ```
 
-Replace `123456` with the code shown in Mailpit. Use `mode = "project"` instead when testing the project onboarding path. After a successful response, the account can log in and is redirected to the selected setup form.
+Замените `123456` кодом из Mailpit. Для проверки первичной настройки проекта
+укажите `mode = "project"`. После успешного ответа аккаунт сможет войти, а
+пользователь будет перенаправлен к выбранной форме настройки.
 
 New registration and resend emails contain only a six-digit code, valid for
 10 minutes with at most five failed attempts. Previously sent verification
 links remain accepted by the API until they expire or are used; new emails do
 not create or include links.
 
-## Test resend and password reset
+## Повторная отправка и сброс пароля
 
-Resend verification for an unverified account:
+Повторно отправьте письмо для неподтверждённого аккаунта:
 
 ```powershell
 $email = @{ email = "mailpit-user@example.com" } | ConvertTo-Json
@@ -107,9 +117,10 @@ Invoke-RestMethod `
   -Body $email
 ```
 
-The newest message should contain the usable credentials. Older verification credentials no longer work after a resend.
+Последнее письмо должно содержать действующие данные подтверждения. После
+повторной отправки старые данные больше не работают.
 
-Request a password-reset code:
+Запросите код сброса пароля:
 
 ```powershell
 Invoke-RestMethod `
@@ -119,13 +130,15 @@ Invoke-RestMethod `
   -Body $email
 ```
 
-Password-reset messages should be checked in the same Mailpit inbox. The API must return an enumeration-safe response whether or not the address exists.
+Письмо для сброса пароля появится в том же почтовом ящике Mailpit. Независимо от
+того, существует ли адрес, API должен возвращать ответ, не раскрывающий наличие
+аккаунта.
 
-## Troubleshooting
+## Устранение неполадок
 
-### The inbox is empty
+### В почтовом ящике нет писем
 
-Check that all services are running:
+Проверьте, что все сервисы запущены:
 
 ```powershell
 docker compose --env-file .env -f deploy/docker-compose.yml ps
@@ -133,20 +146,26 @@ docker compose --env-file .env -f deploy/docker-compose.yml logs backend --tail 
 docker compose --env-file .env -f deploy/docker-compose.yml logs mailpit --tail 100
 ```
 
-The backend must use `MAIL_SERVER=mailpit` and `MAIL_PORT=1025` inside Compose. `localhost:1025` is incorrect from inside the backend container.
+Внутри Compose backend должен использовать `MAIL_SERVER=mailpit` и
+`MAIL_PORT=1025`. Адрес `localhost:1025` неверен для backend-контейнера.
 
-### The API is not reachable
+### API недоступен
 
-Check <http://127.0.0.1:8000/health> and inspect the API logs. The API depends on PostgreSQL, Redis and Mailpit startup.
+Проверьте <http://127.0.0.1:8000/health> и журналы API. Запуск API зависит от
+готовности PostgreSQL, Redis и Mailpit.
 
-### The message shows the wrong recipient or sender
+### В письме указаны неверный получатель или отправитель
 
-The recipient is the `email` submitted during registration. The sender is the `MAIL_FROM` value supplied to the backend container. In the default Compose setup it is `noreply@example.com`.
+Получатель — значение `email`, переданное при регистрации. Отправитель задаётся
+переменной `MAIL_FROM` в backend-контейнере. В конфигурации Compose по умолчанию
+это `noreply@example.com`.
 
-### Stop the local stack
+### Остановка локального стенда
 
 ```powershell
 docker compose --env-file .env -f deploy/docker-compose.yml stop
 ```
 
-Use `docker compose --env-file .env -f deploy/docker-compose.yml down` only when the containers should be removed. Do not use `down --volumes` unless local database and inbox data are intentionally disposable.
+Используйте `docker compose --env-file .env -f deploy/docker-compose.yml down`,
+только если нужно удалить контейнеры. Не применяйте `down --volumes`, если
+локальные данные базы и почты нужно сохранить.

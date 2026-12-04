@@ -1,12 +1,12 @@
-# Matchmaker Core API
+# Matchmaker — основное API
 
-FastAPI service for registration and email verification, authentication,
-profiles, skills, projects, recommendations, swipes and matches. The API is
-the backend source of truth; client applications are maintained separately.
+Сервис FastAPI для регистрации и подтверждения электронной почты, авторизации,
+профилей, навыков, проектов, рекомендаций, оценок и совпадений. API — основной
+источник данных серверной части; клиентские приложения поддерживаются отдельно.
 
-## Local setup
+## Локальная настройка
 
-Run setup from the repository root:
+Выполните команды из корня репозитория:
 
 ```powershell
 py -m venv .venv
@@ -14,29 +14,29 @@ py -m venv .venv
 Copy-Item core-api/.env.example core-api/.env
 ```
 
-Set a random `JWT_SECRET` of at least 32 characters in `core-api/.env`, then
-run these commands from `core-api`:
+Задайте в `core-api/.env` случайное значение `JWT_SECRET` длиной не менее 32
+символов, затем выполните команды из каталога `core-api`:
 
 ```powershell
 ..\.venv\Scripts\python.exe -m app.cli bootstrap
 ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Without `DATABASE_URL`, the local API uses SQLite. Configure PostgreSQL,
-Redis and SMTP/Mailpit explicitly in `core-api/.env` when needed.
+Если `DATABASE_URL` не задан, локальный API использует SQLite. При необходимости
+укажите PostgreSQL, Redis и SMTP/Mailpit в `core-api/.env`.
 
-Endpoints:
+Адреса:
 
-- API metadata: `http://127.0.0.1:8000/`
-- Swagger: `http://127.0.0.1:8000/docs`
+- Метаданные API: `http://127.0.0.1:8000/`
+- Swagger UI: `http://127.0.0.1:8000/docs`
 - OpenAPI: `http://127.0.0.1:8000/openapi.json`
-- Liveness: `http://127.0.0.1:8000/ping`
-- Readiness: `http://127.0.0.1:8000/health`
+- Проверка доступности процесса: `http://127.0.0.1:8000/ping`
+- Проверка готовности: `http://127.0.0.1:8000/health`
 
-## Docker Compose
+## Запуск через Docker Compose
 
-From the repository root, copy `.env.example` to `.env`, replace the example
-database password and JWT secret, then run:
+Из корня репозитория скопируйте `.env.example` в `.env`, замените пример пароля
+базы данных и секрет JWT, затем выполните:
 
 ```powershell
 docker compose -f deploy/docker-compose.yml up --build -d
@@ -44,24 +44,24 @@ docker compose -f deploy/docker-compose.yml ps
 docker compose -f deploy/docker-compose.yml logs backend
 ```
 
-Compose starts PostgreSQL and FastAPI. Stop it with
-`docker compose -f deploy/docker-compose.yml down`. The `-v` option also
-deletes the database volume.
+Compose запускает PostgreSQL и FastAPI. Остановите его командой
+`docker compose -f deploy/docker-compose.yml down`. Параметр `-v` также удаляет
+том базы данных.
 
-## Migrations
+## Миграции
 
-Run from `core-api`:
+Выполните из каталога `core-api`:
 
 ```powershell
 ..\.venv\Scripts\python.exe -m alembic upgrade head
 ..\.venv\Scripts\python.exe -m alembic check
 ```
 
-Use Alembic for every schema change. Do not reset a shared database.
+Для каждого изменения схемы используйте Alembic. Не сбрасывайте общую базу данных.
 
-## Tests and lint
+## Тесты и статический анализ
 
-Run from `core-api`:
+Выполните из каталога `core-api`:
 
 ```powershell
 ..\.venv\Scripts\python.exe -m pytest -q
@@ -69,20 +69,19 @@ Run from `core-api`:
 ..\.venv\Scripts\python.exe -m ruff format --check .
 ```
 
-The default test suite uses isolated SQLite. PostgreSQL-specific checks are
-available through `python -m scripts.test_postgres` when a test database is
-configured.
+По умолчанию тесты используют изолированную SQLite. Проверки для PostgreSQL
+доступны командой `python -m scripts.test_postgres`, если настроена тестовая база.
 
-## Structure
+## Структура
 
-- `app/api` — HTTP routes.
-- `app/core` — configuration, security and rate limits.
-- `app/models.py` — database models.
-- `app/schemas.py` — HTTP schemas.
-- `app/services` — mail, scoring and view services.
-- `migrations` — Alembic migrations.
-- `tests` — API and domain tests.
+- `app/api` — HTTP-маршруты.
+- `app/core` — конфигурация, безопасность и ограничения запросов.
+- `app/models.py` — модели базы данных.
+- `app/schemas.py` — HTTP-схемы.
+- `app/services` — почта, расчёт оценок и подготовка представлений.
+- `migrations` — миграции Alembic.
+- `tests` — тесты API и предметной логики.
 
-See [API contract](docs/api.md), [database documentation](docs/database.md),
-[deployment documentation](../docs/deployment.md) and the [backend phase
-plans](../docs/plans/).
+См. [описание API](docs/api.md), [документацию базы данных](docs/database.md),
+[руководство по развёртыванию](../docs/deployment.md) и [планы этапов серверной
+разработки](../docs/plans/).
