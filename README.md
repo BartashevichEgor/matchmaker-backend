@@ -1,10 +1,10 @@
-# Matchmaker — backend
+# Matchmaker — серверная часть
 
 [![Backend checks](https://github.com/BartashevichEgor/matchmaker-backend/actions/workflows/backend.yml/badge.svg)](https://github.com/BartashevichEgor/matchmaker-backend/actions/workflows/backend.yml)
 
 Серверная часть Matchmaker — сервиса для поиска участников в проектные команды.
 Репозиторий содержит REST API и сервер чата; Web и iOS/KMP находятся в
-[отдельном frontend-репозитории](https://github.com/BartashevichEgor/matchmaker-frontend).
+[отдельном репозитории клиентской части](https://github.com/BartashevichEgor/matchmaker-frontend).
 
 **Стек:** Python 3.13, FastAPI, SQLAlchemy, PostgreSQL 17; чат — Node.js 24 и
 Fastify. Подробности и версии — в [ADR-0001](docs/adr/ADR-0001-technology-stack.md).
@@ -45,12 +45,12 @@ docker compose --env-file .env up --build -d --wait
 
 ## Разработка
 
-Локальные команды, тесты и линтер описаны в [README Core API](core-api/README.md).
+Локальные команды, тесты и статический анализ описаны в [README основного API](core-api/README.md).
 Состав команды и правила работы — в [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Участник | Область |
 | --- | --- |
-| Егор Барташевич | Team Lead, backend, базы данных и DevOps. |
+| Егор Барташевич | Руководитель команды, серверная часть, базы данных и DevOps. |
 | Роман Онисимов | Web, чат и авторизация. |
 | Алина Цыбулькина | iOS/KMP и интеграция API. |
 | Вероника Соболь | UI/UX, Figma и технические материалы. |

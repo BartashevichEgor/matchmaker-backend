@@ -1,33 +1,33 @@
 # Журнал изменений
 
-Формат основан на Keep a Changelog. Версии учебного MVP не являются production-релизами.
+Формат основан на Keep a Changelog. Версии учебного MVP не являются промышленными релизами.
 
-## [Unreleased] — подготовка v0.6.0
+## [В разработке] — подготовка v0.6.0
 
-### Planned
-- Upload аватара пользователя (не реализован на backend).
+### Запланировано
+- Загрузка аватара пользователя (не реализована в серверной части).
 - Интеграция web-клиента с каталогом, профилем и chat-service; проверка на второй машине.
 
-## [0.4.0] — Sprint 5–6 (изменения кода; GitHub release не подтверждён)
+## [0.4.0] — спринты 5–6 (изменения кода; выпуск на GitHub не подтверждён)
 
-### Added
-- Отдельный HTTP/WebSocket chat-service с сохранением приватных сообщений и проверкой доступа через core API.
-- Health endpoint и миграция отдельной PostgreSQL-базы чата.
-- План рисков и Docs-as-Code структура.
+### Добавлено
+- Отдельный HTTP/WebSocket-сервис чата с сохранением личных сообщений и проверкой доступа через основное API.
+- Проверка состояния сервиса и миграция отдельной базы PostgreSQL для чата.
+- Реестр рисков и структура документации Docs as Code.
 
-### Changed
-- Единый монорепозиторный запуск и документация API/деплоя.
+### Изменено
+- Единый запуск из монорепозитория и документация API/развёртывания.
 
-### Documentation
+### Документация
 - Обновлены документация проекта и план версии 0.2.0; описанные изменения не
   меняют статус незавершённых функций.
 
-## [0.2.0] — Выпущен 04.12.2026
+## [0.2.0] — выпущен 04.12.2026
 
-### Added
-- Регистрация, подтверждение e-mail, JWT-сессия, Swagger, миграции и backend-тесты.
-- Единый Docker Compose стенд Web, core API, chat-service, PostgreSQL, Redis и Mailpit.
-- Same-origin проксирование API и WebSocket, проверка готовности `/api/health` и страница статуса.
+### Добавлено
+- Регистрация, подтверждение электронной почты, сессия JWT, Swagger, миграции и тесты серверной части.
+- Единый стенд Docker Compose: Web, основное API, сервис чата, PostgreSQL, Redis и Mailpit.
+- Проксирование API и WebSocket через один источник, проверка готовности `/api/health` и страница состояния.
 - Публикация Docker-образов `matchmaker-backend-api`, `matchmaker-backend-chat` и `matchmaker-frontend-web` с тегом `v0.2.0`.
 
-GitHub Releases: [backend](https://github.com/BartashevichEgor/matchmaker-backend/releases/tag/v0.2.0), [frontend](https://github.com/BartashevichEgor/matchmaker-frontend/releases/tag/v0.2.0).
+Релизы на GitHub: [серверная часть](https://github.com/BartashevichEgor/matchmaker-backend/releases/tag/v0.2.0), [клиентская часть](https://github.com/BartashevichEgor/matchmaker-frontend/releases/tag/v0.2.0).
