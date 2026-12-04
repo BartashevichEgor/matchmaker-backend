@@ -102,7 +102,10 @@ def test_upload_rejects_invalid_content_and_missing_auth(client, account):
         files={"file": ("photo.png", b"not an image", "image/png")},
     )
     assert invalid.status_code == 422
-    assert client.put("/api/v1/profiles/me/avatar", files={"file": ("photo.png", image_bytes())}).status_code == 401
+    assert (
+        client.put("/api/v1/profiles/me/avatar", files={"file": ("photo.png", image_bytes())}).status_code
+        == 401
+    )
     assert client.get("/api/v1/profiles/me/avatar").status_code == 401
     assert client.delete("/api/v1/profiles/me/avatar").status_code == 401
 

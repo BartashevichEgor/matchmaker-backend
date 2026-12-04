@@ -43,7 +43,9 @@ def make_project(client, headers, skill=1, **overrides):
 
 
 def make_mutual_match(client, owner_headers, candidate, candidate_headers, project):
-    response = client.patch("/api/v1/profiles/me", headers=candidate_headers, json={"visibility": "published"})
+    response = client.patch(
+        "/api/v1/profiles/me", headers=candidate_headers, json={"visibility": "published"}
+    )
     assert response.status_code == 200, response.text
     first = client.put(
         f"/api/v1/projects/{project['id']}/my-swipe", headers=candidate_headers, json={"decision": "like"}
@@ -299,9 +301,12 @@ def test_candidate_recommendation_order_and_pagination_keep_empty_vector_ties(cl
         candidate, candidate_headers, _ = account(f"candidate-page-{index}@example.com")
         publish_profile(client, candidate_headers, skill=5 if index else 1)
         if index == 0:
-            assert client.put(
-                "/api/v1/profiles/me/skills", headers=candidate_headers, json={"skills": []}
-            ).status_code == 200
+            assert (
+                client.put(
+                    "/api/v1/profiles/me/skills", headers=candidate_headers, json={"skills": []}
+                ).status_code
+                == 200
+            )
         expected_ids.append(candidate["id"])
 
     first = client.get(
@@ -365,7 +370,9 @@ def test_filtered_project_recommendations_keep_owner_swipe_and_membership_exclus
     member_owner, member_owner_headers, _ = account("filtered-member-owner@example.com")
     member_project = make_project(client, member_owner_headers, title="Joined project", work_format="remote")
     eligible_owner, eligible_owner_headers, _ = account("filtered-eligible-owner@example.com")
-    eligible_project = make_project(client, eligible_owner_headers, title="Eligible project", work_format="remote")
+    eligible_project = make_project(
+        client, eligible_owner_headers, title="Eligible project", work_format="remote"
+    )
     wrong_skill_owner, wrong_skill_headers, _ = account("filtered-wrong-skill-owner@example.com")
     wrong_skill_project = make_project(
         client, wrong_skill_headers, skill=5, title="Wrong skill", work_format="remote"
@@ -465,11 +472,14 @@ def test_match_join_updates_list_and_detail_state(client, account, db):
     assert client.post(path, headers=candidate_headers).status_code == 200
     assert client.post(path, headers=candidate_headers).status_code == 200
     assert db.scalar(select(func.count()).select_from(ProjectMember)) == 1
-    assert db.scalar(
-        select(func.count()).select_from(Notification).where(
-            Notification.type == "project_joined", Notification.recipient_id == owner["id"]
+    assert (
+        db.scalar(
+            select(func.count())
+            .select_from(Notification)
+            .where(Notification.type == "project_joined", Notification.recipient_id == owner["id"])
         )
-    ) == 1
+        == 1
+    )
     for headers in (candidate_headers, owner_headers):
         listed = client.get("/api/v1/matches", headers=headers).json()
         detail = client.get(f"/api/v1/matches/{match['id']}", headers=headers).json()
@@ -494,12 +504,22 @@ def test_match_join_state_disallows_closed_or_unpublished_project(client, accoun
     assert client.post(join_path, headers=candidate_headers).status_code == 409
 
     assert client.patch(status_path, headers=owner_headers, json={"status": "open"}).status_code == 200
-    hidden = client.put(f"/api/v1/projects/{project['id']}", headers=owner_headers, json={
-        "title": project["title"], "description": project["description"], "skills": project["skills"],
-        "role_ids": project["role_ids"], "kind": project["kind"], "work_format": project["work_format"],
-        "commitment": project["commitment"], "website_url": project["website_url"],
-        "logo_url": project["logo_url"], "visibility": "hidden",
-    })
+    hidden = client.put(
+        f"/api/v1/projects/{project['id']}",
+        headers=owner_headers,
+        json={
+            "title": project["title"],
+            "description": project["description"],
+            "skills": project["skills"],
+            "role_ids": project["role_ids"],
+            "kind": project["kind"],
+            "work_format": project["work_format"],
+            "commitment": project["commitment"],
+            "website_url": project["website_url"],
+            "logo_url": project["logo_url"],
+            "visibility": "hidden",
+        },
+    )
     assert hidden.status_code == 200
     listed = client.get("/api/v1/matches", headers=candidate_headers).json()
     assert next(item for item in listed if item["id"] == match["id"])["candidate_can_join"] is False

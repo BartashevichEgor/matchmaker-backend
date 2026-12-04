@@ -11,7 +11,9 @@ _test_database_url = os.environ.get("MATCHMAKER_TEST_DATABASE_URL")
 if _test_database_url is not None and not _test_database_url.strip():
     raise RuntimeError("MATCHMAKER_TEST_DATABASE_URL must be unset or point to an isolated test database")
 os.environ["JWT_SECRET"] = "test-only-secret-not-for-any-real-deployment-12345"
-os.environ["DATABASE_URL"] = _test_database_url or "sqlite:///" + (Path(_test_dir.name) / "test.db").as_posix()
+os.environ["DATABASE_URL"] = (
+    _test_database_url or "sqlite:///" + (Path(_test_dir.name) / "test.db").as_posix()
+)
 os.environ["MAIL_MODE"] = "outbox"
 os.environ["OUTBOX_DIR"] = str(Path(_test_dir.name) / "outbox")
 os.environ.pop("REDIS_URL", None)

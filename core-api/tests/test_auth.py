@@ -215,9 +215,7 @@ def test_verification_link_expiry(client, db):
     record.expires_at = int(time.time()) - 1
     db.commit()
     assert (
-        client.post(
-            "/api/v1/auth/verify-email-link", json={"email": email, "token": token}
-        ).status_code
+        client.post("/api/v1/auth/verify-email-link", json={"email": email, "token": token}).status_code
         == 400
     )
 
@@ -453,18 +451,26 @@ def test_reset_password_rejects_invalid_expired_and_reused_codes(client, account
     assert client.post("/api/v1/auth/forgot-password", json={"email": user["email"]}).status_code == 200
     code = read_code(user["email"], "reset")
     data = {
-        "email": user["email"], "code": code, "password": "ChangedPassword123!",
+        "email": user["email"],
+        "code": code,
+        "password": "ChangedPassword123!",
         "password_confirm": "ChangedPassword123!",
     }
     wrong_code = "000000" if code != "000000" else "111111"
     assert client.post(endpoint, json={**data, "code": wrong_code}).status_code == 400
-    assert client.post("/api/v1/auth/login", json={"email": user["email"], "password": PASSWORD}).status_code == 200
+    assert (
+        client.post("/api/v1/auth/login", json={"email": user["email"], "password": PASSWORD}).status_code
+        == 200
+    )
 
     record = db.scalar(select(EmailCode).where(EmailCode.purpose == "reset"))
     record.expires_at = int(time.time()) - 1
     db.commit()
     assert client.post(endpoint, json=data).status_code == 400
-    assert client.post("/api/v1/auth/login", json={"email": user["email"], "password": PASSWORD}).status_code == 200
+    assert (
+        client.post("/api/v1/auth/login", json={"email": user["email"], "password": PASSWORD}).status_code
+        == 200
+    )
 
     record.expires_at = int(time.time()) + 600
     db.commit()
@@ -478,21 +484,38 @@ def test_reset_password_enforces_password_length_and_confirmation(client, accoun
     for password in ("a" * 7, "a" * 129):
         assert client.post("/api/v1/auth/forgot-password", json={"email": user["email"]}).status_code == 200
         code = read_code(user["email"], "reset")
-        response = client.post(endpoint, json={
-            "email": user["email"], "code": code, "password": password, "password_confirm": password,
-        })
+        response = client.post(
+            endpoint,
+            json={
+                "email": user["email"],
+                "code": code,
+                "password": password,
+                "password_confirm": password,
+            },
+        )
         assert response.status_code == 422
     for password in ("a" * 8, "a" * 128):
         assert client.post("/api/v1/auth/forgot-password", json={"email": user["email"]}).status_code == 200
         code = read_code(user["email"], "reset")
-        response = client.post(endpoint, json={
-            "email": user["email"], "code": code, "password": password, "password_confirm": password,
-        })
+        response = client.post(
+            endpoint,
+            json={
+                "email": user["email"],
+                "code": code,
+                "password": password,
+                "password_confirm": password,
+            },
+        )
         assert response.status_code == 200
-    mismatch = client.post(endpoint, json={
-        "email": user["email"], "code": "123456", "password": "ChangedPassword123!",
-        "password_confirm": "DifferentPassword123!",
-    })
+    mismatch = client.post(
+        endpoint,
+        json={
+            "email": user["email"],
+            "code": "123456",
+            "password": "ChangedPassword123!",
+            "password_confirm": "DifferentPassword123!",
+        },
+    )
     assert mismatch.status_code == 422
 
 

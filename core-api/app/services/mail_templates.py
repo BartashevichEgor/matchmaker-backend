@@ -21,11 +21,7 @@ def _html(name: str, values: dict[str, str]) -> str:
 
 
 def verification_email(code: str) -> RenderedEmail:
-    plain = (
-        "Matchmaker\n"
-        f"Код подтверждения: {code}\n"
-        "Код действует 10 минут.\n"
-    )
+    plain = f"Matchmaker\nКод подтверждения: {code}\nКод действует 10 минут.\n"
     return RenderedEmail(
         subject="Код подтверждения Matchmaker",
         plain=plain,

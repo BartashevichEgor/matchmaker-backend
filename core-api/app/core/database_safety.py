@@ -26,9 +26,13 @@ def assert_isolated_test_database(database_url: str | None) -> None:
     try:
         url = assert_local_postgres_server(database_url)
     except Exception:
-        raise AssertionError("MATCHMAKER_TEST_DATABASE_URL must point to an isolated PostgreSQL test database") from None
+        raise AssertionError(
+            "MATCHMAKER_TEST_DATABASE_URL must point to an isolated PostgreSQL test database"
+        ) from None
     database_name = url.database or ""
     is_core_database = database_name == "matchmaker_test_core"
     is_generated_database = re.fullmatch(r"matchmaker_test_[0-9a-f]{32}", database_name) is not None
     if not (is_core_database or is_generated_database):
-        raise AssertionError("MATCHMAKER_TEST_DATABASE_URL must point to an isolated PostgreSQL test database")
+        raise AssertionError(
+            "MATCHMAKER_TEST_DATABASE_URL must point to an isolated PostgreSQL test database"
+        )

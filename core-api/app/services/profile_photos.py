@@ -28,7 +28,9 @@ def normalize_profile_photo(raw: bytes) -> bytes:
         with Image.open(BytesIO(raw)) as image:
             image.load()
             image = ImageOps.exif_transpose(image)
-            image.thumbnail((MAX_PROFILE_PHOTO_DIMENSION, MAX_PROFILE_PHOTO_DIMENSION), Image.Resampling.LANCZOS)
+            image.thumbnail(
+                (MAX_PROFILE_PHOTO_DIMENSION, MAX_PROFILE_PHOTO_DIMENSION), Image.Resampling.LANCZOS
+            )
             if "A" in image.getbands() or "transparency" in image.info:
                 rgba = image.convert("RGBA")
                 background = Image.new("RGB", rgba.size, "white")
@@ -40,7 +42,13 @@ def normalize_profile_photo(raw: bytes) -> bytes:
             normalized.save(output, format="JPEG", quality=85, optimize=True)
     except InvalidProfilePhoto:
         raise
-    except (Image.DecompressionBombError, Image.DecompressionBombWarning, OSError, UnidentifiedImageError, ValueError):
+    except (
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+        OSError,
+        UnidentifiedImageError,
+        ValueError,
+    ):
         raise InvalidProfilePhoto("Invalid or unsupported image") from None
 
     content = output.getvalue()

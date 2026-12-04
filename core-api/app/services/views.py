@@ -82,7 +82,9 @@ def project_views(db, projects: Sequence[Project]) -> list[s.ProjectRead]:
         .where(ProjectSkill.project_id.in_(project_ids))
         .order_by(ProjectSkill.project_id, ProjectSkill.skill_id)
     ):
-        skills_by_project[skill.project_id].append(s.SkillWeight(skill_id=skill.skill_id, weight=skill.weight))
+        skills_by_project[skill.project_id].append(
+            s.SkillWeight(skill_id=skill.skill_id, weight=skill.weight)
+        )
     roles_by_project = defaultdict(list)
     for project_id, role_id in db.execute(
         select(ProjectRole.project_id, ProjectRole.role_id).where(ProjectRole.project_id.in_(project_ids))
