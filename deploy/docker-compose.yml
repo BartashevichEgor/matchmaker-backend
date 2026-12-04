@@ -73,6 +73,7 @@ services:
       WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:8080}
       REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
       REFRESH_COOKIE_SAMESITE: ${REFRESH_COOKIE_SAMESITE:-lax}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1,::1}
     depends_on:
       db:
         condition: service_healthy
@@ -118,7 +119,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: /api/v1
-        VITE_CHAT_WS_URL: ""
+        VITE_CHAT_API_URL: ""
     depends_on:
       backend:
         condition: service_healthy

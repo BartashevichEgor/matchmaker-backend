@@ -2,15 +2,17 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 
 _test_dir = tempfile.TemporaryDirectory(prefix="matchmaker-tests-")
 os.environ["ENVIRONMENT"] = "test"
+_test_database_url = os.environ.get("MATCHMAKER_TEST_DATABASE_URL")
+if _test_database_url is not None and not _test_database_url.strip():
+    raise RuntimeError("MATCHMAKER_TEST_DATABASE_URL must be unset or point to an isolated test database")
 os.environ["JWT_SECRET"] = "test-only-secret-not-for-any-real-deployment-12345"
-os.environ["DATABASE_URL"] = os.environ.get(
-    "MATCHMAKER_TEST_DATABASE_URL", "sqlite:///" + (Path(_test_dir.name) / "test.db").as_posix()
+os.environ["DATABASE_URL"] = (
+    _test_database_url or "sqlite:///" + (Path(_test_dir.name) / "test.db").as_posix()
 )
 os.environ["MAIL_MODE"] = "outbox"
 os.environ["OUTBOX_DIR"] = str(Path(_test_dir.name) / "outbox")
@@ -23,6 +25,7 @@ from sqlalchemy import text  # noqa: E402
 
 from app.cli import seed  # noqa: E402
 from app.core.config import ROOT, get_settings  # noqa: E402
+from app.core.database_safety import assert_isolated_test_database  # noqa: E402
 from app.core.limits import _local  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
@@ -30,10 +33,7 @@ from app.main import app  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def migrated_database():
-    if engine.dialect.name == "postgresql":
-        assert engine.url.database.startswith("matchmaker_test"), (
-            "Refusing to test against a non-test database"
-        )
+    assert_isolated_test_database(_test_database_url)
     command.upgrade(Config(str(ROOT / "alembic.ini")), "head")
     command.check(Config(str(ROOT / "alembic.ini")))
     command.downgrade(Config(str(ROOT / "alembic.ini")), "base")
@@ -73,19 +73,10 @@ def read_code(email, purpose="verify"):
     files = sorted(get_settings().outbox_dir.glob("*.txt"), key=lambda p: p.stat().st_mtime_ns, reverse=True)
     for file in files:
         body = file.read_text(encoding="utf-8")
-        if f"To: {email}\n" in body and f"Purpose: {purpose}\n" in body:
-            return re.search(r"Code: (\d{6})", body)[1]
+        purpose_marker = "Код подтверждения:" if purpose == "verify" else f"Purpose: {purpose}\n"
+        if f"To: {email}\n" in body and purpose_marker in body:
+            return re.search(r"(?:Code|Код подтверждения): (\d{6})", body)[1]
     raise AssertionError("No email was written")
-
-
-def read_link_token(email):
-    files = sorted(get_settings().outbox_dir.glob("*.txt"), key=lambda p: p.stat().st_mtime_ns, reverse=True)
-    for file in files:
-        body = file.read_text(encoding="utf-8")
-        if f"To: {email}\n" in body and "Verification link:" in body:
-            link = re.search(r"Verification link: (\S+)", body)[1]
-            return parse_qs(urlparse(link).fragment)["token"][0]
-    raise AssertionError("No verification link was written")
 
 
 @pytest.fixture

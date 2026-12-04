@@ -170,6 +170,17 @@ class CatalogRead(Output):
     name: str
 
 
+class SkillLevel(Input):
+    skill_id: int = Field(gt=0)
+    level: int = Field(ge=1, le=5)
+
+
+def validate_unique_skills(values):
+    if len({value.skill_id for value in values}) != len(values):
+        raise ValueError("Duplicate skills")
+    return values
+
+
 class ProfileUpdate(Input):
     first_name: str = Field(default="", max_length=80)
     last_name: str = Field(default="", max_length=80)
@@ -181,6 +192,7 @@ class ProfileUpdate(Input):
     role_id: int | None = Field(default=None, gt=0)
     visibility: Literal["draft", "published", "hidden"] = "draft"
     work_format: Literal["remote", "hybrid", "onsite"] = "remote"
+    skills: list[SkillLevel] = Field(default_factory=list, max_length=100)
 
     @field_validator("github_url")
     @classmethod
@@ -196,10 +208,10 @@ class ProfileUpdate(Input):
             raise ValueError("Birth date cannot be in the future")
         return value
 
-
-class SkillLevel(Input):
-    skill_id: int = Field(gt=0)
-    level: int = Field(ge=1, le=5)
+    @field_validator("skills")
+    @classmethod
+    def unique_skills(cls, values):
+        return validate_unique_skills(values)
 
 
 class ProfileSkills(Input):
@@ -208,9 +220,7 @@ class ProfileSkills(Input):
     @field_validator("skills")
     @classmethod
     def unique_skills(cls, values):
-        if len({v.skill_id for v in values}) != len(values):
-            raise ValueError("Duplicate skills")
-        return values
+        return validate_unique_skills(values)
 
 
 class ProfileRead(Output):
@@ -227,7 +237,12 @@ class ProfileRead(Output):
     role_id: int | None
     visibility: Literal["draft", "published", "hidden"]
     work_format: Literal["remote", "hybrid", "onsite"]
+    has_photo: bool
     skills: list[SkillLevel]
+
+
+class ProfilePhotoStatus(Output):
+    has_photo: bool
 
 
 class PublicProfile(Output):
@@ -241,6 +256,7 @@ class PublicProfile(Output):
     interests: str
     role_id: int | None
     work_format: Literal["remote", "hybrid", "onsite"]
+    avatar_url: str | None = None
     skills: list[SkillLevel]
 
 
@@ -353,6 +369,8 @@ class MatchRead(Output):
     id: int
     project_id: int
     candidate_id: int
+    candidate_joined: bool
+    candidate_can_join: bool
     created_at: datetime
     room_key: str
     project: MatchProjectSummary

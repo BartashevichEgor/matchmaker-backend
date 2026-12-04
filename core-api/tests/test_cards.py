@@ -1,3 +1,10 @@
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.api.profiles import edit_profile
+from app.models import Skill, User
+from app.schemas import ProfileUpdate
 from tests.test_matching import make_project
 
 
@@ -22,6 +29,124 @@ def publish_profile(client, headers, first_name):
         ).status_code
         == 200
     )
+
+
+def test_profile_patch_saves_fields_and_skills_together(client, account):
+    _, headers, _ = account("profile-combined-patch@example.com")
+
+    result = client.patch(
+        "/api/v1/profiles/me",
+        headers=headers,
+        json={
+            "first_name": "Ada",
+            "bio": "Builds accessible software.",
+            "skills": [{"skill_id": 1, "level": 5}, {"skill_id": 2, "level": 3}],
+        },
+    )
+
+    assert result.status_code == 200, result.text
+    assert result.json()["first_name"] == "Ada"
+    assert result.json()["bio"] == "Builds accessible software."
+    assert result.json()["skills"] == [{"skill_id": 1, "level": 5}, {"skill_id": 2, "level": 3}]
+
+
+def test_profile_patch_with_unknown_skill_changes_neither_fields_nor_skills(client, account):
+    _, headers, _ = account("profile-invalid-combined-patch@example.com")
+    initial = client.patch(
+        "/api/v1/profiles/me", headers=headers, json={"first_name": "Before", "bio": "Before bio."}
+    )
+    assert initial.status_code == 200
+    initial_skills = client.put(
+        "/api/v1/profiles/me/skills", headers=headers, json={"skills": [{"skill_id": 1, "level": 2}]}
+    )
+    assert initial_skills.status_code == 200
+
+    invalid = client.patch(
+        "/api/v1/profiles/me",
+        headers=headers,
+        json={"first_name": "After", "bio": "After bio.", "skills": [{"skill_id": 999, "level": 5}]},
+    )
+    current = client.get("/api/v1/profiles/me", headers=headers)
+
+    assert invalid.status_code == 422
+    assert current.status_code == 200
+    assert current.json()["first_name"] == "Before"
+    assert current.json()["bio"] == "Before bio."
+    assert current.json()["skills"] == [{"skill_id": 1, "level": 2}]
+
+
+def test_profile_patch_without_skills_preserves_existing_skills(client, account):
+    _, headers, _ = account("profile-omitted-skills-patch@example.com")
+    initial = client.put(
+        "/api/v1/profiles/me/skills", headers=headers, json={"skills": [{"skill_id": 1, "level": 4}]}
+    )
+    assert initial.status_code == 200
+
+    updated = client.patch("/api/v1/profiles/me", headers=headers, json={"first_name": "Grace"})
+
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["first_name"] == "Grace"
+    assert updated.json()["skills"] == [{"skill_id": 1, "level": 4}]
+
+
+def test_profile_patch_with_empty_skills_clears_existing_skills(client, account):
+    _, headers, _ = account("profile-clear-skills-patch@example.com")
+    initial = client.put(
+        "/api/v1/profiles/me/skills", headers=headers, json={"skills": [{"skill_id": 1, "level": 4}]}
+    )
+    assert initial.status_code == 200
+
+    updated = client.patch("/api/v1/profiles/me", headers=headers, json={"skills": []})
+
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["skills"] == []
+
+
+def test_profile_patch_rolls_back_fields_and_skills_when_commit_fails(client, account, db, monkeypatch):
+    user, headers, _ = account("profile-patch-commit-failure@example.com")
+    initial = client.patch("/api/v1/profiles/me", headers=headers, json={"first_name": "Before"})
+    initial_skills = client.put(
+        "/api/v1/profiles/me/skills", headers=headers, json={"skills": [{"skill_id": 1, "level": 2}]}
+    )
+    assert initial.status_code == initial_skills.status_code == 200
+
+    rollback = db.rollback
+    rollback_calls = []
+
+    def fail_commit():
+        raise SQLAlchemyError("simulated database failure")
+
+    def record_rollback():
+        rollback_calls.append(True)
+        rollback()
+
+    monkeypatch.setattr(db, "commit", fail_commit)
+    monkeypatch.setattr(db, "rollback", record_rollback)
+    with pytest.raises(SQLAlchemyError):
+        edit_profile(
+            ProfileUpdate(first_name="After", skills=[{"skill_id": 2, "level": 5}]),
+            db.get(User, user["id"]),
+            db,
+        )
+
+    current = client.get("/api/v1/profiles/me", headers=headers)
+    assert rollback_calls == [True]
+    assert current.status_code == 200
+    assert current.json()["first_name"] == "Before"
+    assert current.json()["skills"] == [{"skill_id": 1, "level": 2}]
+
+
+@pytest.mark.parametrize(
+    "skills",
+    [
+        [{"skill_id": 1, "level": 2}, {"skill_id": 1, "level": 4}],
+        [{"skill_id": skill_id, "level": 3} for skill_id in range(1, 102)],
+    ],
+)
+def test_profile_patch_rejects_duplicate_or_over_limit_skills(client, account, skills):
+    _, headers, _ = account(f"profile-invalid-skills-{len(skills)}-{skills[0]['skill_id']}@example.com")
+
+    assert client.patch("/api/v1/profiles/me", headers=headers, json={"skills": skills}).status_code == 422
 
 
 def test_catalogs_filter_paginate_and_hide_unpublished_cards(client, account):
@@ -105,3 +230,75 @@ def test_project_urls_can_be_updated_and_are_bounded(client, account):
     for field in ("website_url", "logo_url"):
         invalid = {**payload, field: oversized}
         assert client.post("/api/v1/projects", headers=other_headers, json=invalid).status_code == 422
+
+
+def test_create_skill_reuses_casefolded_existing_item(client, account, db):
+    _, headers, _ = account("skill-casefold@example.com")
+    canonical = client.post("/api/v1/skills", headers=headers, json={"name": "Straße"})
+    reused = client.post("/api/v1/skills", headers=headers, json={"name": "  STRASSE  "})
+
+    assert canonical.status_code == reused.status_code == 200
+    assert reused.json() == canonical.json()
+    assert db.scalar(select(func.count()).select_from(Skill).where(Skill.normalized_name == "strasse")) == 1
+
+
+def test_skill_search_uses_casefolded_name(client, account):
+    _, headers, _ = account("skill-search-casefold@example.com")
+    created = client.post("/api/v1/skills", headers=headers, json={"name": "Straße"}).json()
+
+    result = client.get("/api/v1/skills?q=%20STRASSE%20", headers=headers)
+
+    assert [skill["id"] for skill in result.json()] == [created["id"]]
+    assert result.json()[0]["name"] == "Straße"
+
+
+@pytest.mark.parametrize("name", ["", "   ", "x" * 81])
+def test_create_skill_rejects_blank_and_overlong_names(client, account, db, name):
+    _, headers, _ = account(f"skill-invalid-{len(name)}@example.com")
+
+    response = client.post("/api/v1/skills", headers=headers, json={"name": name})
+
+    assert response.status_code == 422
+    assert db.scalar(select(func.count()).select_from(Skill)) == 10
+
+
+def test_create_skill_requires_verified_user(client, account, db):
+    anonymous = client.post("/api/v1/skills", json={"name": "Custom skill"})
+    assert anonymous.status_code == 401
+
+    user, headers, _ = account("unverified-skill@example.com")
+    record = db.get(User, user["id"])
+    record.is_verified = False
+    db.commit()
+
+    assert client.post("/api/v1/skills", headers=headers, json={"name": "Custom skill"}).status_code == 403
+
+
+def test_create_skill_is_rate_limited_per_user(client, account):
+    _, headers, _ = account("skill-user-limit@example.com")
+    for index in range(20):
+        response = client.post("/api/v1/skills", headers=headers, json={"name": f"User Skill {index}"})
+        assert response.status_code == 200, response.text
+
+    limited = client.post("/api/v1/skills", headers=headers, json={"name": "User Skill Overflow"})
+
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "3600"
+
+
+def test_create_skill_is_rate_limited_per_ip(client, account):
+    for user_index in range(3):
+        _, headers, _ = account(f"skill-ip-limit-{user_index}@example.com")
+        for skill_index in range(20):
+            response = client.post(
+                "/api/v1/skills",
+                headers=headers,
+                json={"name": f"IP User {user_index} Skill {skill_index}"},
+            )
+            assert response.status_code == 200, response.text
+
+    _, headers, _ = account("skill-ip-limit-overflow@example.com")
+    limited = client.post("/api/v1/skills", headers=headers, json={"name": "IP Skill Overflow"})
+
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "3600"

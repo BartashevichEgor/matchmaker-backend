@@ -6,25 +6,31 @@ from app.api.deps import Db, VerifiedUser
 from app.api.projects import accessible_project
 from app.models import Profile, ProfileSkill, Project, ProjectMember, ProjectRole, ProjectSkill, Swipe, User
 from app.services.scoring import cosine
-from app.services.views import profile_for, project_view, public_profile
+from app.services.views import profile_for, project_views, public_profiles
 
 router = APIRouter(tags=["Recommendations"])
 
 
-def user_vector(db, profile_id):
-    return dict(
-        db.execute(
-            select(ProfileSkill.skill_id, ProfileSkill.level).where(ProfileSkill.profile_id == profile_id)
-        ).all()
-    )
+def user_vectors(db, profile_ids_query):
+    vectors = {}
+    for profile_id, skill_id, level in db.execute(
+        select(ProfileSkill.profile_id, ProfileSkill.skill_id, ProfileSkill.level).where(
+            ProfileSkill.profile_id.in_(profile_ids_query)
+        )
+    ):
+        vectors.setdefault(profile_id, {})[skill_id] = level
+    return vectors
 
 
-def project_vector(db, project_id):
-    return dict(
-        db.execute(
-            select(ProjectSkill.skill_id, ProjectSkill.weight).where(ProjectSkill.project_id == project_id)
-        ).all()
-    )
+def project_vectors(db, project_ids_query):
+    vectors = {}
+    for project_id, skill_id, weight in db.execute(
+        select(ProjectSkill.project_id, ProjectSkill.skill_id, ProjectSkill.weight).where(
+            ProjectSkill.project_id.in_(project_ids_query)
+        )
+    ):
+        vectors.setdefault(project_id, {})[skill_id] = weight
+    return vectors
 
 
 @router.get("/recommendations/projects", response_model=list[s.ProjectScore])
@@ -34,8 +40,11 @@ def recommend_projects(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     role_id: int | None = Query(None, gt=0),
+    skill_id: int | None = Query(None, gt=0),
+    work_format: str | None = Query(None, pattern="^(remote|hybrid|onsite)$"),
 ):
-    vector = user_vector(db, profile_for(db, user.id).id)
+    profile_id = profile_for(db, user.id).id
+    vector = user_vectors(db, select(Profile.id).where(Profile.id == profile_id)).get(profile_id, {})
     swiped = select(Swipe.project_id).where(
         Swipe.candidate_id == user.id, Swipe.direction == "student_to_project"
     )
@@ -51,14 +60,24 @@ def recommend_projects(
         query = query.where(
             Project.id.in_(select(ProjectRole.project_id).where(ProjectRole.role_id == role_id))
         )
+    if skill_id:
+        query = query.where(
+            Project.id.in_(select(ProjectSkill.project_id).where(ProjectSkill.skill_id == skill_id))
+        )
+    if work_format:
+        query = query.where(Project.work_format == work_format)
+    projects = list(db.scalars(query))
+    vectors = project_vectors(db, query.with_only_columns(Project.id)) if projects else {}
     ranked = []
-    for project in db.scalars(query):
-        requirements = project_vector(db, project.id)
+    for project in projects:
+        requirements = vectors.get(project.id, {})
         ranked.append((cosine(vector, requirements), project, sorted(vector.keys() & requirements.keys())))
     ranked.sort(key=lambda x: (-x[0], x[1].id))
+    page = ranked[offset : offset + limit]
+    views = project_views(db, [project for _, project, _ in page])
     return [
-        s.ProjectScore(project=project_view(db, p), score=round(score, 6), matched_skill_ids=matched)
-        for score, p, matched in ranked[offset : offset + limit]
+        s.ProjectScore(project=view, score=round(score, 6), matched_skill_ids=matched)
+        for (score, _, matched), view in zip(page, views, strict=True)
     ]
 
 
@@ -70,9 +89,11 @@ def recommend_candidates(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     role_id: int | None = Query(None, gt=0),
+    skill_id: int | None = Query(None, gt=0),
+    work_format: str | None = Query(None, pattern="^(remote|hybrid|onsite)$"),
 ):
     accessible_project(db, project_id, user, owner=True)
-    requirements = project_vector(db, project_id)
+    requirements = project_vectors(db, select(Project.id).where(Project.id == project_id)).get(project_id, {})
     swiped = select(Swipe.candidate_id).where(
         Swipe.project_id == project_id, Swipe.direction == "project_to_student"
     )
@@ -91,12 +112,22 @@ def recommend_candidates(
     )
     if role_id:
         query = query.where(Profile.role_id == role_id)
+    if skill_id:
+        query = query.where(
+            Profile.id.in_(select(ProfileSkill.profile_id).where(ProfileSkill.skill_id == skill_id))
+        )
+    if work_format:
+        query = query.where(Profile.work_format == work_format)
+    profiles = list(db.scalars(query))
+    vectors = user_vectors(db, query.with_only_columns(Profile.id)) if profiles else {}
     ranked = []
-    for profile in db.scalars(query):
-        vector = user_vector(db, profile.id)
+    for profile in profiles:
+        vector = vectors.get(profile.id, {})
         ranked.append((cosine(vector, requirements), profile, sorted(vector.keys() & requirements.keys())))
     ranked.sort(key=lambda x: (-x[0], x[1].user_id))
+    page = ranked[offset : offset + limit]
+    views = public_profiles(db, [profile for _, profile, _ in page])
     return [
-        s.CandidateScore(profile=public_profile(db, p), score=round(score, 6), matched_skill_ids=matched)
-        for score, p, matched in ranked[offset : offset + limit]
+        s.CandidateScore(profile=view, score=round(score, 6), matched_skill_ids=matched)
+        for (score, _, matched), view in zip(page, views, strict=True)
     ]

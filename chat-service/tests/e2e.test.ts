@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -11,9 +11,13 @@ import { loadConfig } from '../src/config.js';
 import { createPool } from '../src/db.js';
 import { migrate } from '../src/migrator.js';
 import { createServer } from '../src/server.js';
+import { assertLocalTestDatabaseUrl } from './db-test-helpers.js';
 
 const apiDatabaseUrl = process.env.MATCHMAKER_API_DATABASE_URL;
 const chatDatabaseUrl = process.env.CHAT_TEST_DATABASE_URL;
+
+if (apiDatabaseUrl) assertLocalTestDatabaseUrl(apiDatabaseUrl, 'matchmaker_test_api');
+if (chatDatabaseUrl) assertLocalTestDatabaseUrl(chatDatabaseUrl, 'matchmaker_chat_test');
 
 describe.skipIf(!apiDatabaseUrl || !chatDatabaseUrl)('matching-to-chat end-to-end', () => {
   let apiProcess: ChildProcess | undefined;
@@ -31,17 +35,30 @@ describe.skipIf(!apiDatabaseUrl || !chatDatabaseUrl)('matching-to-chat end-to-en
   it('creates a mutual match, allows its two users to exchange messages, and denies an outsider', async () => {
     const outbox = await mkdtemp(join(tmpdir(), 'matchmaker-e2e-'));
     const apiPort = await freePort();
+    const apiEnv = {
+      ...process.env,
+      ENVIRONMENT: 'test',
+      DATABASE_URL: apiDatabaseUrl!,
+      JWT_SECRET: process.env.JWT_SECRET ?? 'test-only-secret-not-for-any-real-deployment-12345',
+      MAIL_MODE: 'outbox',
+      OUTBOX_DIR: outbox,
+      REDIS_URL: '',
+    };
+    const migration = spawnSync(process.env.PYTHON ?? 'python', ['-m', 'alembic', 'upgrade', 'head'], {
+      cwd: resolve('..', 'core-api'),
+      env: apiEnv,
+      stdio: 'ignore',
+    });
+    if (migration.status !== 0) throw new Error('Could not migrate the isolated API E2E database.');
+    const seed = spawnSync(process.env.PYTHON ?? 'python', ['-m', 'app.cli', 'seed'], {
+      cwd: resolve('..', 'core-api'),
+      env: apiEnv,
+      stdio: 'ignore',
+    });
+    if (seed.status !== 0) throw new Error('Could not seed the isolated API E2E database.');
     apiProcess = spawn(process.env.PYTHON ?? 'python', ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(apiPort)], {
       cwd: resolve('..', 'core-api'),
-      env: {
-        ...process.env,
-        ENVIRONMENT: 'test',
-        DATABASE_URL: apiDatabaseUrl,
-        JWT_SECRET: process.env.JWT_SECRET ?? 'test-only-secret-not-for-any-real-deployment-12345',
-        MAIL_MODE: 'outbox',
-        OUTBOX_DIR: outbox,
-        REDIS_URL: '',
-      },
+      env: apiEnv,
       stdio: 'ignore',
     });
     const apiUrl = `http://127.0.0.1:${apiPort}`;
@@ -172,10 +189,10 @@ async function createAccount(apiUrl: string, outbox: string, mode: 'developer' |
   const files = await readdir(outbox);
   let code: string | undefined;
   for (const file of files) {
-    const content = await readFile(join(outbox, file), 'utf8');
-    if (content.includes(`To: ${email}\n`)) code = content.match(/Code: (\d{6})/)?.[1];
+    const content = (await readFile(join(outbox, file), 'utf8')).replace(/\r\n/g, '\n');
+    if (content.includes(`To: ${email}\n`)) code = content.match(/(?:Code|Код подтверждения): (\d{6})/)?.[1];
   }
-  if (!code) throw new Error(`Verification email not found for ${email}`);
+  if (!code) throw new Error('Verification email was not written to the test outbox.');
   await request(apiUrl, '/api/v1/auth/verify-email', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, code }),
   });

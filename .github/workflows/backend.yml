@@ -9,10 +9,10 @@ jobs:
         env:
           POSTGRES_USER: matchmaker
           POSTGRES_PASSWORD: ci-test-password
-          POSTGRES_DB: matchmaker_test
+          POSTGRES_DB: matchmaker_test_core
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U matchmaker -d matchmaker_test"
+          --health-cmd "pg_isready -U matchmaker -d matchmaker_test_core"
           --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
@@ -34,9 +34,11 @@ jobs:
       - run: python -m pytest -q
       - run: python -m pytest -q
         env:
-          MATCHMAKER_TEST_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test
-      - name: Create chat test database
-        run: PGPASSWORD=ci-test-password psql -h 127.0.0.1 -U matchmaker -d matchmaker_test -c 'CREATE DATABASE matchmaker_chat_test'
+          MATCHMAKER_TEST_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test_core
+      - name: Create isolated chat and API E2E databases
+        run: |
+          PGPASSWORD=ci-test-password psql -h 127.0.0.1 -U matchmaker -d matchmaker_test_core -c 'CREATE DATABASE matchmaker_chat_test'
+          PGPASSWORD=ci-test-password psql -h 127.0.0.1 -U matchmaker -d matchmaker_test_core -c 'CREATE DATABASE matchmaker_test_api'
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -58,8 +60,8 @@ jobs:
         run: npm test -- tests/e2e.test.ts
         env:
           CHAT_TEST_DATABASE_URL: postgresql://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_chat_test
-          MATCHMAKER_TEST_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test
-          MATCHMAKER_API_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test
+          MATCHMAKER_TEST_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test_core
+          MATCHMAKER_API_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test_api
           JWT_SECRET: test-only-secret-not-for-any-real-deployment-12345
 
   build-images:

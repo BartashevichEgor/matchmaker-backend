@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -62,6 +63,13 @@ class Profile(Base):
     role_id: Mapped[int | None] = mapped_column(ForeignKey("roles.id", ondelete="SET NULL"))
     visibility: Mapped[str] = mapped_column(String(20), default="draft", server_default="draft")
     work_format: Mapped[str] = mapped_column(String(20), default="remote", server_default="remote")
+    has_photo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
+
+
+class ProfilePhoto(Base):
+    __tablename__ = "profile_photos"
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
+    image_data: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class Role(Base):
@@ -72,8 +80,10 @@ class Role(Base):
 
 class Skill(Base):
     __tablename__ = "skills"
+    __table_args__ = (Index("uq_skills_normalized_name", "normalized_name", unique=True),)
     id: Mapped[int] = mapped_column(ID, primary_key=True)
     name: Mapped[str] = mapped_column(String(80), unique=True)
+    normalized_name: Mapped[str] = mapped_column(String(240))
 
 
 class ProfileSkill(Base):

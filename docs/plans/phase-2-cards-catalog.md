@@ -15,6 +15,7 @@
 - Registration modes are exactly `developer|project`; no `both` mode exists.
 - A user may own at most one project; the UI hides the create action after creation and the API rejects direct/stale second creates with `409`.
 - Profile and project card visibility uses `draft|published|hidden`.
+- The API retains these visibility values for compatibility. The current web client publishes completed profile/project forms automatically; this is a web UX rule and does not change the backend schema.
 - Public catalog returns only verified/active published profiles and published open projects.
 - Catalog pagination is deterministic offset/limit with limit max 100.
 - Favorites are private, idempotent and never create matches.

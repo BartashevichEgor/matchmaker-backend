@@ -7,15 +7,13 @@ from uuid import uuid4
 
 import psycopg
 from psycopg import sql
-from sqlalchemy.engine import make_url
 
 from app.core.config import get_settings
+from app.core.database_safety import assert_local_postgres_server
 
 
 def main():
-    url = make_url(get_settings().database_url)
-    if url.get_backend_name() != "postgresql":
-        raise SystemExit("Configure local PostgreSQL before running this command.")
+    url = assert_local_postgres_server(get_settings().database_url)
     name = "matchmaker_test_" + uuid4().hex
     params = dict(host=url.host, port=url.port, user=url.username, password=url.password, dbname=url.database)
     with psycopg.connect(**params, autocommit=True) as connection:

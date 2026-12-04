@@ -60,7 +60,7 @@ Mailpit перехватывает письмо локально.
 ```powershell
 $registration = @{
   username = "mailpit-user"
-  email = "mailpit-user@example.test"
+  email = "mailpit-user@example.com"
   password = "LocalTest123!"
   mode = "developer"
 } | ConvertTo-Json
@@ -98,27 +98,17 @@ Invoke-RestMethod `
 укажите `mode = "project"`. После успешного ответа аккаунт сможет войти, а
 пользователь будет перенаправлен к выбранной форме настройки.
 
-## Проверка подтверждения по ссылке
-
-Этап 1 предусматривает в письме шестизначный код и ссылку подтверждения. Токен
-ссылки одноразовый и действует 24 часа. Он находится во фрагменте URL и поэтому
-не передаётся в HTTP-запросах или заголовках Referer. Код действует 10 минут;
-допускается не более пяти неверных попыток.
-
-Проверьте обработку ссылки:
-
-1. Зарегистрируйте новый тестовый аккаунт.
-2. Откройте последнее письмо в Mailpit.
-3. Перейдите по ссылке подтверждения или скопируйте её токен в форму.
-4. Убедитесь, что повторное использование ссылки отклоняется.
-5. Дождитесь истечения срока действия или смоделируйте его и проверьте отказ.
+New registration and resend emails contain only a six-digit code, valid for
+10 minutes with at most five failed attempts. Previously sent verification
+links remain accepted by the API until they expire or are used; new emails do
+not create or include links.
 
 ## Повторная отправка и сброс пароля
 
 Повторно отправьте письмо для неподтверждённого аккаунта:
 
 ```powershell
-$email = @{ email = "mailpit-user@example.test" } | ConvertTo-Json
+$email = @{ email = "mailpit-user@example.com" } | ConvertTo-Json
 
 Invoke-RestMethod `
   -Method Post `
