@@ -47,6 +47,7 @@ services:
       MAIL_SSL_TLS: ${MAIL_SSL_TLS:-false}
       WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:5173}
       REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1,::1}
     ports:
       - '127.0.0.1:8000:8000'
     depends_on:
