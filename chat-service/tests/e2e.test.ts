@@ -190,7 +190,7 @@ async function createAccount(apiUrl: string, outbox: string, mode: 'developer' |
   let code: string | undefined;
   for (const file of files) {
     const content = (await readFile(join(outbox, file), 'utf8')).replace(/\r\n/g, '\n');
-    if (content.includes(`To: ${email}\n`)) code = content.match(/Code: (\d{6})/)?.[1];
+    if (content.includes(`To: ${email}\n`)) code = content.match(/(?:Code|Код подтверждения): (\d{6})/)?.[1];
   }
   if (!code) throw new Error('Verification email was not written to the test outbox.');
   await request(apiUrl, '/api/v1/auth/verify-email', {
