@@ -9,8 +9,8 @@
 
 | Область | Артефакт | Результат и ограничение доказательств |
 | --- | --- | --- |
-| README и навигация | [`README.md`](../../README.md), [`docs/README.md`](../README.md) | Описаны два отдельных репозитория и единая точка запуска Docker; запуск образов проверен только частично без Docker Engine. |
-| Правила команды | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | Описаны PR/review, RC, GitHub Releases, перенос hotfix и рекомендуемая branch protection. Настройки защиты GitHub отдельно не подтверждены. |
+| README и навигация | [`README.md`](../../README.md), [`docs/README.md`](../README.md) | Описаны два отдельных репозитория и единая точка запуска Docker; Compose config/build/up и HTTP smoke прошли. |
+| Правила команды | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | Описаны PR/review, RC, GitHub Releases, перенос hotfix и branch protection. Проверка GitHub API на 04.12.2026 не нашла защиты `main` или rulesets в обоих репозиториях. |
 | REST API | [`api/openapi.yaml`](../../api/openapi.yaml) | Схема экспортируется из FastAPI; `/api/health` включён. YAML разобран парсером; число путей зависит от runtime экспорта. |
 | Архитектура и база | [`ADR`](../adr/), [`C4`](../c4/), [`database.md`](../database.md) | Документы и исходники диаграмм находятся в backend-репозитории; внешняя публикация SVG/рендеров отдельно не перепроверялась в этом срезе. |
 | Docker и клиент-сервер | [`deployment.md`](../deployment.md), [`deploy/docker-compose.yml`](../../deploy/docker-compose.yml), frontend Dockerfile/nginx | Compose собирает frontend из соседнего frontend-репозитория; наружу опубликован пользовательский вход `8080`, `/api/health` и страница статуса. Docker Compose build/up не выполнен в среде проверки. |
@@ -49,15 +49,16 @@
   сценарий регистрации и переписки отдельно не проходил.
 - Автоматическая миграция прежних PostgreSQL volumes и публикация образов в
   registry не проверялись.
-- Наличие RC/tags/GitHub Releases, GitHub branch protection, merge и Jira
-  screenshots должно подтверждаться ссылками на внешние фактические артефакты.
+- Наличие RC/tags/GitHub Releases, merge и Jira screenshots должно
+  подтверждаться ссылками на внешние фактические артефакты. Защита `main` не
+  обнаружена при проверке GitHub API и требует настройки владельцем.
 
 ## Что ещё требуется для сдачи
 
 Заполнить и согласовать ТЗ; добавить утверждённые Jira issue keys, критерии и
 тестовые результаты в матрицу; приложить реальные скриншоты Jira и worklog.
-Перед заявлением о готовности релиза выполнить Docker Compose smoke/E2E, решить
-просроченные DEC-02–04 и сверить branch protection в GitHub Settings.
+Перед заявлением о готовности релиза выполнить полный browser E2E регистрации и
+переписки, решить просроченные DEC-02–04 и включить branch protection в GitHub.
 
 ## Текст ответа для Moodle
 
