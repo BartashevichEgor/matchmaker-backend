@@ -48,6 +48,7 @@ services:
     restart: unless-stopped
 
   backend:
+    image: ghcr.io/bartashevichegor/matchmaker-backend-api:${RELEASE_VERSION:-latest}
     build:
       context: ../core-api
     environment:
@@ -88,6 +89,7 @@ services:
     restart: unless-stopped
 
   chat-service:
+    image: ghcr.io/bartashevichegor/matchmaker-backend-chat:${RELEASE_VERSION:-latest}
     build:
       context: ../chat-service
     environment:
@@ -110,6 +112,7 @@ services:
     restart: unless-stopped
 
   frontend:
+    image: ghcr.io/bartashevichegor/matchmaker-frontend-web:${RELEASE_VERSION:-latest}
     build:
       context: ${FRONTEND_CONTEXT:-../../matchmaker-frontend}
       dockerfile: Dockerfile

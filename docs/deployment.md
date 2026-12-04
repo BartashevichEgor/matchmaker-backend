@@ -182,10 +182,21 @@ npm start
 
 ## 6. Запуск опубликованной версии
 
-Сначала проверьте, что тег действительно опубликован в нужном репозитории:
+Сначала убедитесь, что один и тот же тег опубликован в обоих репозиториях.
+Теги должны указывать на версии backend и frontend, принятые в рамках одного
+релиза. Если одного из тегов нет, этот общий релиз запускать нельзя.
 
 ```powershell
 Set-Location 'C:\ФПМИ\ТП\matchmaker-backend-new'
+git fetch --tags
+git tag --list 'v*'
+git checkout v0.N.0
+```
+
+Затем переключите frontend на тот же тег:
+
+```powershell
+Set-Location 'C:\ФПМИ\ТП\matchmaker-frontend'
 git fetch --tags
 git tag --list 'v*'
 git checkout v0.N.0
@@ -200,8 +211,22 @@ detached HEAD; не создавайте коммиты в этой позици
 docker compose --env-file .env -f deploy/docker-compose.yml up --build -d --wait
 ```
 
-Frontend релизуется в своём репозитории; используйте тег того же номера, если
-он создан и проверен в `matchmaker-frontend`.
+Вернитесь в backend-каталог, укажите тег релиза и скачайте опубликованные
+образы. Workflows обоих репозиториев собирают и публикуют образы в GHCR при
+push тега `v*`; для публичного запуска владелец пакетов должен разрешить
+анонимное чтение образов. Для выпуска используйте именно опубликованные образы,
+не пересобирайте их из произвольных веток:
+
+```powershell
+Set-Location 'C:\ФПМИ\ТП\matchmaker-backend-new'
+$env:RELEASE_VERSION = 'v0.N.0'
+docker compose --env-file .env -f deploy/docker-compose.yml pull
+docker compose --env-file .env -f deploy/docker-compose.yml up --no-build -d --wait
+```
+
+Подставьте фактический одинаковый тег вместо `v0.N.0`. Для локальной разработки
+собирайте текущие checkout командой `docker compose --env-file .env up --build
+-d --wait` без `RELEASE_VERSION`.
 
 ## 7. Частые проблемы
 
