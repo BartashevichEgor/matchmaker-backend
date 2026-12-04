@@ -19,7 +19,7 @@ React Web и iOS/KMP находятся в отдельном
 | [ER-диаграмма — изображение](uml/schema.svg) | Просмотр схемы без PlantUML. |
 | [Экспорт ERD](../core-api/scripts/export_erd.py) | Построение SVG из SQLAlchemy metadata и SQL-схемы чата. |
 | [Развёртывание](deployment.md) | Локальный запуск, Docker Compose, сеть и устранение проблем. |
-| [Release plan](release-plan.md) | Фактические и планируемые инкременты и открытые решения. |
+| [План релизов](release-plan.md) | График планируемых версий и сроков. |
 | [Трассируемость требований](requirements/traceability.md) | Требования, модули, тесты и незакрытые интеграции. |
 | [ADR-0001 — стек](adr/ADR-0001-technology-stack.md) | Версии технологий и причины выбора. |
 | [ADR-0002 — архитектура](adr/ADR-0002-modular-monolith.md) | Сравнение архитектур, риски и границы сервисов. |
@@ -33,7 +33,6 @@ React Web и iOS/KMP находятся в отдельном
 | [План Phase 4](plans/phase-4-chat.md) | Отдельный сервис чата. |
 | [План Phase 5](plans/phase-5-integration-hardening.md) | Интеграционное усиление и релизная проверка. |
 | [Отчёт 5/5](reports/sprint-5-5-group-documentation.md) | Состояние документации и честный перечень оставшихся доказательств. |
-| [Отчёт 6/5](reports/sprint-6-5-release-management.md) | План релизов и управление изменениями. |
 | [Отчёты Sprint 2–6](reports/README.md) | Навигация по подготовленным текстам Scrum и Sprint Review. |
 | [План auth hardening](superpowers/plans/2026-11-20-auth-hardening.md) | Технический план усиления регистрации и входа. |
 | [Mailpit](mailpit/README.md) | Локальная почта и чтение кодов подтверждения. |
