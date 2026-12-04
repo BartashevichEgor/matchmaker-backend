@@ -35,8 +35,10 @@ jobs:
       - run: python -m pytest -q
         env:
           MATCHMAKER_TEST_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test_core
-      - name: Create chat test database
-        run: PGPASSWORD=ci-test-password psql -h 127.0.0.1 -U matchmaker -d matchmaker_test_core -c 'CREATE DATABASE matchmaker_chat_test'
+      - name: Create isolated chat and API E2E databases
+        run: |
+          PGPASSWORD=ci-test-password psql -h 127.0.0.1 -U matchmaker -d matchmaker_test_core -c 'CREATE DATABASE matchmaker_chat_test'
+          PGPASSWORD=ci-test-password psql -h 127.0.0.1 -U matchmaker -d matchmaker_test_core -c 'CREATE DATABASE matchmaker_test_api'
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -59,7 +61,7 @@ jobs:
         env:
           CHAT_TEST_DATABASE_URL: postgresql://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_chat_test
           MATCHMAKER_TEST_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test_core
-          MATCHMAKER_API_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test_core
+          MATCHMAKER_API_DATABASE_URL: postgresql+psycopg://matchmaker:ci-test-password@127.0.0.1:5432/matchmaker_test_api
           JWT_SECRET: test-only-secret-not-for-any-real-deployment-12345
 
   build-images:
