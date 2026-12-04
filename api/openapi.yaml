@@ -1474,6 +1474,206 @@ paths:
                     detail: Resource not found
       security:
       - HTTPBearer: []
+  /profiles/me/avatar:
+    get:
+      tags:
+      - Profiles
+      summary: My Profile Avatar
+      operationId: my_profile_avatar_api_v1_profiles_me_avatar_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+            image/jpeg: {}
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+    put:
+      tags:
+      - Profiles
+      summary: Upload Profile Avatar
+      operationId: upload_profile_avatar_api_v1_profiles_me_avatar_put
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfilePhotoStatus'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - Profiles
+      summary: Remove Profile Avatar
+      operationId: remove_profile_avatar_api_v1_profiles_me_avatar_delete
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfilePhotoStatus'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+      security:
+      - HTTPBearer: []
+  /profiles/{user_id}/avatar:
+    get:
+      tags:
+      - Profiles
+      summary: Public Profile Avatar
+      operationId: public_profile_avatar_api_v1_profiles__user_id__avatar_get
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+            image/jpeg: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
   /profiles/me/skills:
     put:
       tags:
@@ -1686,6 +1886,75 @@ paths:
                       type: value_error
         '500':
           description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+    post:
+      tags:
+      - Catalogs
+      summary: Create Skill For User
+      operationId: create_skill_for_user_api_v1_skills_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
           content:
             application/json:
               schema:
@@ -2720,6 +2989,24 @@ paths:
             exclusiveMinimum: 0
           - type: 'null'
           title: Role Id
+      - name: skill_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Skill Id
+      - name: work_format
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(remote|hybrid|onsite)$
+          - type: 'null'
+          title: Work Format
       responses:
         '200':
           description: Successful Response
@@ -2821,6 +3108,24 @@ paths:
             exclusiveMinimum: 0
           - type: 'null'
           title: Role Id
+      - name: skill_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Skill Id
+      - name: work_format
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(remote|hybrid|onsite)$
+          - type: 'null'
+          title: Work Format
       responses:
         '200':
           description: Successful Response
@@ -4166,6 +4471,12 @@ components:
         candidate_id:
           type: integer
           title: Candidate Id
+        candidate_joined:
+          type: boolean
+          title: Candidate Joined
+        candidate_can_join:
+          type: boolean
+          title: Candidate Can Join
         created_at:
           type: string
           format: date-time
@@ -4197,6 +4508,8 @@ components:
       - id
       - project_id
       - candidate_id
+      - candidate_joined
+      - candidate_can_join
       - created_at
       - room_key
       - project
@@ -4335,6 +4648,12 @@ components:
         candidate_id:
           type: integer
           title: Candidate Id
+        candidate_joined:
+          type: boolean
+          title: Candidate Joined
+        candidate_can_join:
+          type: boolean
+          title: Candidate Can Join
         created_at:
           type: string
           format: date-time
@@ -4351,6 +4670,8 @@ components:
       - id
       - project_id
       - candidate_id
+      - candidate_joined
+      - candidate_can_join
       - created_at
       - room_key
       - project
@@ -4473,6 +4794,15 @@ components:
       - next_setup
       - can_create_project
       title: OnboardingRead
+    ProfilePhotoStatus:
+      properties:
+        has_photo:
+          type: boolean
+          title: Has Photo
+      type: object
+      required:
+      - has_photo
+      title: ProfilePhotoStatus
     ProfileRead:
       properties:
         id:
@@ -4529,6 +4859,9 @@ components:
           - hybrid
           - onsite
           title: Work Format
+        has_photo:
+          type: boolean
+          title: Has Photo
         skills:
           items:
             $ref: '#/components/schemas/SkillLevel'
@@ -4549,6 +4882,7 @@ components:
       - role_id
       - visibility
       - work_format
+      - has_photo
       - skills
       title: ProfileRead
     ProfileSkills:
@@ -4627,6 +4961,12 @@ components:
           - onsite
           title: Work Format
           default: remote
+        skills:
+          items:
+            $ref: '#/components/schemas/SkillLevel'
+          type: array
+          maxItems: 100
+          title: Skills
       additionalProperties: false
       type: object
       title: ProfileUpdate
@@ -4855,6 +5195,11 @@ components:
           - hybrid
           - onsite
           title: Work Format
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
         skills:
           items:
             $ref: '#/components/schemas/SkillLevel'
