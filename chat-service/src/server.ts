@@ -5,6 +5,7 @@ import type { createBackendClient } from './backend-client.js';
 import type { DbPool } from './db.js';
 import { registerConversationRoutes } from './routes/conversations.js';
 import { registerWebSocket } from './ws.js';
+import { registerBroadcast } from './broadcast.js';
 
 type Backend = ReturnType<typeof createBackendClient>;
 
@@ -42,5 +43,6 @@ export async function createServer(config: Config, pool: DbPool, backend: Backen
   });
 
   registerConversationRoutes(app, pool, backend);
+  registerBroadcast(app, backend, config.CHAT_ALLOWED_ORIGINS);
   return app;
 }

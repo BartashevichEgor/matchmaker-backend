@@ -45,3 +45,17 @@ describe('FastAPI chat access client', () => {
     await expect(client.getChatAccess(42, 'secret-access')).rejects.toMatchObject({ status: 401 });
   });
 });
+
+it('authenticates broadcast users with the existing account endpoint, without requiring a match', async () => {
+  const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ id: 8, username: 'Alina', is_active: true, is_verified: true }), { status: 200 }));
+  const client = createBackendClient('http://api:8000', 1000, fetchImpl as typeof fetch);
+  await expect(client.getCurrentUser('access')).resolves.toEqual({ id: 8, username: 'Alina' });
+  const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+  expect(url).toBe('http://api:8000/api/v1/users/me');
+  expect(new Headers(init.headers).get('authorization')).toBe('Bearer access');
+});
+
+it('does not admit an unverified account to the online broadcast', async () => {
+  const client = createBackendClient('http://api:8000', 1000, vi.fn(async () => new Response(JSON.stringify({ id: 8, username: 'Alina', is_active: true, is_verified: false }), { status: 200 })) as typeof fetch);
+  await expect(client.getCurrentUser('access')).rejects.toMatchObject({ status: 403 });
+});

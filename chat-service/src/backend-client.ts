@@ -58,6 +58,16 @@ export function createBackendClient(baseUrl: string, timeoutMs: number, fetchImp
   }
 
   return {
+    async getCurrentUser(token: string): Promise<{ id: number; username: string }> {
+      try {
+        const user = z.object({ id: z.number().int().positive(), username: z.string().min(1), is_active: z.literal(true), is_verified: z.literal(true) })
+          .parse(await request('/users/me', token));
+        return { id: user.id, username: user.username };
+      } catch (error) {
+        if (error instanceof BackendError) throw error;
+        throw new BackendError(403);
+      }
+    },
     getChatAccess(matchId: number, token: string) {
       return getChatAccess('/matches/' + matchId + '/chat-access', matchId, token);
     },
