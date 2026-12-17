@@ -74,8 +74,10 @@ class ProfilePhoto(Base):
 
 class Role(Base):
     __tablename__ = "roles"
+    __table_args__ = (Index("uq_roles_normalized_name", "normalized_name", unique=True),)
     id: Mapped[int] = mapped_column(ID, primary_key=True)
     name: Mapped[str] = mapped_column(String(80), unique=True)
+    normalized_name: Mapped[str] = mapped_column(String(240))
 
 
 class Skill(Base):

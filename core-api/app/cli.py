@@ -50,8 +50,10 @@ def seed():
                     normalized_name = normalized(name)
                     if not db.scalar(select(Skill.id).where(Skill.normalized_name == normalized_name)):
                         db.add(Skill(name=name, normalized_name=normalized_name))
-                elif not db.scalar(select(model.id).where(model.name == name)):
-                    db.add(model(name=name))
+                else:
+                    normalized_name = normalized(name)
+                    if not db.scalar(select(Role.id).where(Role.normalized_name == normalized_name)):
+                        db.add(Role(name=name, normalized_name=normalized_name))
         db.commit()
         # A local demo catalogue makes the first launch useful. Test databases
         # intentionally stay deterministic and contain only fixture data.

@@ -1971,6 +1971,14 @@ paths:
       summary: Roles
       operationId: roles_api_v1_roles_get
       parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 80
+          default: ''
+          title: Q
       - name: offset
         in: query
         required: false
@@ -2016,6 +2024,133 @@ paths:
                       type: value_error
         '500':
           description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+    post:
+      tags:
+      - Catalogs
+      summary: Create Role For User
+      operationId: create_role_for_user_api_v1_roles_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogInput'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '401':
+          description: Missing or invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '403':
+          description: The authenticated user lacks permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+  /roles/{role_id}:
+    get:
+      tags:
+      - Catalogs
+      summary: Get Role
+      operationId: get_role_api_v1_roles__role_id__get
+      parameters:
+      - name: role_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Role Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidInput:
+                  summary: Одно из полей не прошло проверку
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - email
+                      msg: Invalid email
+                      type: value_error
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                example:
+                  summary: Общая ошибка API
+                  value:
+                    detail: Resource not found
+        '404':
+          description: The requested resource was not found.
           content:
             application/json:
               schema:

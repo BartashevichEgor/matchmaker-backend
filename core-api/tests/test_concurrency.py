@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.db import engine
-from app.models import Match, Notification, Project, ProjectMember, Skill
+from app.models import Match, Notification, Project, ProjectMember, Role, Skill
 from tests.test_matching import make_project
 
 pytestmark = pytest.mark.skipif(engine.dialect.name != "postgresql", reason="PostgreSQL row-lock semantics")
@@ -131,3 +131,19 @@ def test_concurrent_create_skill_returns_one_catalog_item(client, account, db):
     assert [response.status_code for response in responses] == [200, 200]
     assert len({response.json()["id"] for response in responses}) == 1
     assert db.query(Skill).filter(Skill.normalized_name == "concurrency").count() == 1
+
+
+def test_concurrent_create_role_returns_one_catalog_item(client, account, db):
+    _, headers, _ = account("role-race@example.com")
+    barrier = Barrier(2)
+
+    def create(name):
+        barrier.wait()
+        return client.post("/api/v1/roles", headers=headers, json={"name": name})
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        responses = list(executor.map(create, ["QA Engineer", "  qa engineer  "]))
+
+    assert [response.status_code for response in responses] == [200, 200]
+    assert len({response.json()["id"] for response in responses}) == 1
+    assert db.query(Role).filter(Role.normalized_name == "qa engineer").count() == 1
