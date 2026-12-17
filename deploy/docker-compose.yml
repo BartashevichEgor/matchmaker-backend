@@ -43,6 +43,8 @@ services:
     environment:
       MP_DATABASE: /data/mailpit.db
       MP_MAX_MESSAGES: 1000
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     volumes:
       - mailpit-data:/data
     restart: unless-stopped
