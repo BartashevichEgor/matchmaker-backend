@@ -17,8 +17,8 @@
 | ORM и миграции | SQLAlchemy 2.0.54, Alembic 1.20.0 | `core-api/requirements.txt`. |
 | Основная СУБД | PostgreSQL 17 (`postgres:17-alpine`); SQLite для локальных тестов | `deploy/docker-compose.yml`, `core-api/app/core/config.py`. |
 | Chat runtime | Node.js 24, Fastify 5.12.8 | `chat-service/package.json`, `chat-service/Dockerfile`. |
-| Chat transport | `@fastify/websocket` 11.3.7, `pg` 8.16.3 | `chat-service/package.json`. |
-| Web | React 18.3.1, TypeScript 5.6.3, Vite 5.4.8 | `matchmaker-frontend/web/package.json` и lock-файл. |
+| Chat transport | `@fastify/websocket` 11.3.7, `pg` 8.23.1 | `chat-service/package-lock.json`. |
+| Web | React 18.3.1, TypeScript 5.9.3, Vite 8.4.1 | `matchmaker-frontend/web/package.json` и lock-файл. |
 | iOS/KMP | Kotlin 2.4.20, Compose Multiplatform 1.12.0, Ktor 3.6.0 | `matchmaker-frontend/ios/gradle/libs.versions.toml`. |
 | Контейнеры | Docker Compose, закреплённые версии PostgreSQL, Redis и Mailpit | `deploy/docker-compose.yml`. |
 

@@ -13,6 +13,8 @@ package "Core API database" {
     hashed_password : varchar(255)
     is_active : boolean
     is_verified : boolean
+    is_admin : boolean
+    token_version : integer
     onboarding_mode : varchar(20)
     created_at : timestamptz
   }
@@ -20,22 +22,34 @@ package "Core API database" {
     * id : bigint <<PK>>
     --
     user_id : bigint <<FK,UQ>>
-    role_id : bigint <<FK>>
+    role_id : bigint? <<FK>>
     first_name : varchar(80)
     last_name : varchar(80)
     bio : text
+    birth_date : date?
+    github_url : varchar(300)?
+    experience : text
+    interests : text
     visibility : varchar(20)
     work_format : varchar(20)
+    has_photo : boolean
+  }
+  entity profile_photos {
+    * profile_id : bigint <<PK,FK>>
+    --
+    image_data : bytea
   }
   entity roles {
     * id : bigint <<PK>>
     --
     name : varchar(80) <<UQ>>
+    normalized_name : varchar(240) <<UQ>>
   }
   entity skills {
     * id : bigint <<PK>>
     --
     name : varchar(80) <<UQ>>
+    normalized_name : varchar(240) <<UQ>>
   }
   entity profile_skills {
     * profile_id : bigint <<PK,FK>>
@@ -46,13 +60,18 @@ package "Core API database" {
   entity projects {
     * id : bigint <<PK>>
     --
-    owner_id : bigint <<FK>>
+    owner_id : bigint <<FK,UQ>>
     title : varchar(150)
     description : text
     status : varchar(20)
     visibility : varchar(20)
     kind : varchar(20)
     work_format : varchar(20)
+    commitment : varchar(20)
+    website_url : varchar(300)?
+    logo_url : varchar(300)?
+    created_at : timestamptz
+    updated_at : timestamptz
   }
   entity project_skills {
     * project_id : bigint <<PK,FK>>
@@ -84,6 +103,8 @@ package "Core API database" {
     actor_id : bigint <<FK>>
     direction : varchar(30)
     decision : varchar(10)
+    created_at : timestamptz
+    UQ(project_id,candidate_id,direction)
   }
   entity matches {
     * id : bigint <<PK>>
@@ -106,6 +127,7 @@ package "Core API database" {
     type : varchar(30)
     payload : json
     event_key : varchar(160) <<UQ>>
+    created_at : timestamptz
     read_at : timestamptz?
   }
   entity email_codes {
@@ -122,14 +144,20 @@ package "Core API database" {
     user_id : bigint <<FK>>
     expires_at : bigint
     revoked : boolean
+    created_at : timestamptz
     last_used_at : timestamptz?
+    revoked_at : timestamptz?
+    revocation_reason : varchar(50)?
+    user_agent : varchar(300)?
+    client_ip_hash : varchar(64)?
   }
 
-  users ||--|| profiles : owns
-  roles ||--o{ profiles : specialization
+  users ||--o| profiles : owns
+  roles |o--o{ profiles : specialization
+  profiles ||--o| profile_photos : photo
   profiles ||--o{ profile_skills
   skills ||--o{ profile_skills
-  users ||--o{ projects : owns
+  users ||--o| projects : owns
   projects ||--o{ project_skills
   skills ||--o{ project_skills
   projects ||--o{ project_roles
@@ -170,12 +198,12 @@ package "Chat service database (separate PostgreSQL database)" {
     * conversation_id : text <<PK,FK>>
     * user_id : bigint <<PK,external>>
     --
-    last_read_message_id : bigint <<FK>>
+    last_read_message_id : bigint? <<FK>>
     last_read_at : timestamptz
   }
   conversation ||--o{ message
   conversation ||--o{ conversation_read_state
-  message ||--o{ conversation_read_state : last_read_message
+  message |o--o{ conversation_read_state : last_read_message
 }
 
 note bottom of conversation

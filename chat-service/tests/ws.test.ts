@@ -30,6 +30,40 @@ describe('authenticated chat WebSocket', () => {
     app = undefined;
   });
 
+  it('delivers REST messages to connected authorized chat participants', async () => {
+    const saved = { id: '1', conversation_id: 'match:42', sender_user_id: '7', client_message_id: 'rest-1', body: 'Hello', created_at: new Date() };
+    const pool = {
+      query: vi.fn(async (sql: string) => {
+        if (sql.includes('INSERT INTO conversation')) return { rows: [{ id: 'match:42', match_id: 42, created_at: new Date() }] };
+        if (sql.includes('INSERT INTO message')) return { rows: [saved] };
+        if (sql.includes('count(*)')) return { rows: [{ unread_count: 0 }] };
+        return { rows: [] };
+      }),
+    } as unknown as Pool;
+    const backend = {
+      health: vi.fn().mockResolvedValue(true),
+      getChatAccess: vi.fn().mockResolvedValue({ ...authorized, current_user_id: 3 }),
+      getChatSendAccess: vi.fn().mockResolvedValue(authorized),
+      listMatches: vi.fn(),
+    };
+    app = await createServer(config, pool, backend as never);
+    const address = await app.listen({ host: '127.0.0.1', port: 0 });
+    const socket = new WebSocket(address.replace('http', 'ws') + '/chat/ws');
+    sockets.push(socket);
+    await new Promise<void>((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
+    const authenticated = event(socket);
+    socket.send(JSON.stringify({ type: 'authenticate', access_token: 'owner-token', match_id: 42 }));
+    await authenticated;
+    const delivered = event(socket);
+    const response = await app.inject({
+      method: 'POST', url: '/chat/conversations/match:42/messages',
+      headers: { authorization: 'Bearer candidate-token' }, payload: { client_message_id: 'rest-1', body: 'Hello' },
+    });
+    expect(response.statusCode).toBe(201);
+    expect(await delivered).toMatchObject({ type: 'message', message: { id: '1', body: 'Hello' } });
+    expect(backend.getChatAccess).toHaveBeenCalledTimes(2);
+  });
+
   it('authenticates in the first message, rechecks sends and reconnects, and acknowledges persisted messages', async () => {
     const pool = {
       query: vi.fn(async (sql: string) => {

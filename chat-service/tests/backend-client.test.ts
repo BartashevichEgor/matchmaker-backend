@@ -9,6 +9,21 @@ const access = {
 };
 
 describe('FastAPI chat access client', () => {
+  it('requires an active, verified user for online broadcasts', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      id: 7, username: 'Ada', is_active: true, is_verified: true,
+    }), { status: 200 }));
+    const client = createBackendClient('http://api:8000', 1000, fetchImpl as typeof fetch);
+    await expect(client.getCurrentUser('secret-access')).resolves.toEqual({ id: 7, name: 'Ada' });
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://api:8000/api/v1/users/me');
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer secret-access');
+    const unverified = createBackendClient('http://api:8000', 1000, vi.fn(async () => new Response(JSON.stringify({
+      id: 7, username: 'Ada', is_active: true, is_verified: false,
+    }), { status: 200 })) as typeof fetch);
+    await expect(unverified.getCurrentUser('secret-access')).rejects.toMatchObject({ status: 403 });
+  });
+
   it('sends access tokens only in Authorization headers and validates the response', async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify(access), { status: 200 }));
     const client = createBackendClient('http://api:8000', 1000, fetchImpl as typeof fetch);

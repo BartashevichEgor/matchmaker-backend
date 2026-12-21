@@ -1,13 +1,13 @@
 @startuml
-!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+!include <C4/C4_Context>
 title Matchmaker — системный контекст (C4, уровень 1)
 
 Person(member, "Участник", "Создаёт профиль/проект и ищет команду")
-Person(admin, "Модератор", "Проверяет публичные карточки и пользователей")
+Person(admin, "Администратор", "Модерирует проекты и управляет каталогами ролей и навыков")
 System(matchmaker, "Matchmaker", "Подбор участников для проектных команд")
 System_Ext(mail, "Почтовый сервис", "SMTP для подтверждения e-mail и восстановления доступа")
 
 Rel(member, matchmaker, "Регистрируется, публикует карточку, ищет совпадения и общается", "HTTPS")
-Rel(admin, matchmaker, "Модерирует карточки", "HTTPS")
+Rel(admin, matchmaker, "Модерирует проекты и каталоги через API", "HTTPS")
 Rel(matchmaker, mail, "Отправляет письма", "SMTP; локально — outbox")
 @enduml

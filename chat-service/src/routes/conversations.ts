@@ -6,6 +6,7 @@ import type { DbPool } from '../db.js';
 import { conversationId, getOrCreateConversation } from '../conversations.js';
 import { listMessages, MessageConflict, insertMessage, publicMessage } from '../messages.js';
 import { markRead, unreadCount } from '../read-state.js';
+import { publishConversationMessage } from '../ws.js';
 
 type Backend = {
   getChatAccess(matchId: number, token: string): Promise<ChatAccess>;
@@ -103,6 +104,7 @@ export function registerConversationRoutes(app: FastifyInstance, pool: DbPool, b
       const input = messageBody.parse(request.body);
       const { access, conversation } = await authorized(request, backend, pool, request.params.conversation_id, true);
       const result = await insertMessage(pool, conversation.id, access.current_user_id, input.client_message_id, input.body);
+      if (!result.duplicate) await publishConversationMessage(backend, publicMessage(result.message));
       return reply.code(result.duplicate ? 200 : 201).send({ message: publicMessage(result.message), duplicate: result.duplicate, unread_count: await unreadCount(pool, conversation.id, access.current_user_id) });
     } catch (error) {
       if (error instanceof MessageConflict) return reply.code(409).send({ error: 'client_message_id_conflict' });

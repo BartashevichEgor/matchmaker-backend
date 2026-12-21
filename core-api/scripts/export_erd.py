@@ -6,6 +6,8 @@ import sys
 from html import escape
 from pathlib import Path
 
+from sqlalchemy import UniqueConstraint
+
 CORE_API = Path(__file__).resolve().parents[1]
 ROOT = CORE_API.parent
 sys.path.insert(0, str(CORE_API))
@@ -80,13 +82,25 @@ def render() -> Path:
         x, y = positions[table.name]
         fields = []
         pk_names = {column.name for column in table.primary_key.columns}
+        unique_names = {
+            column.name
+            for constraint in table.constraints
+            if isinstance(constraint, UniqueConstraint) and len(constraint.columns) == 1
+            for column in constraint.columns
+        }
+        unique_names.update(
+            column.name
+            for index in table.indexes
+            if index.unique and len(index.columns) == 1
+            for column in index.columns
+        )
         for column in table.columns:
             tags = []
             if column.name in pk_names:
                 tags.append("PK")
             if column.foreign_keys:
                 tags.append("FK")
-            if column.unique:
+            if column.unique or column.name in unique_names:
                 tags.append("UQ")
             optional = "?" if column.nullable else ""
             tag = f" [{','.join(tags)}]" if tags else ""

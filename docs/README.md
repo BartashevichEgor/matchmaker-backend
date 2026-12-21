@@ -19,8 +19,10 @@ React Web и iOS/KMP находятся в отдельном
 | [ER-диаграмма — изображение](uml/schema.svg) | Просмотр схемы без PlantUML. |
 | [Экспорт ERD](../core-api/scripts/export_erd.py) | Построение SVG из SQLAlchemy metadata и SQL-схемы чата. |
 | [Развёртывание](deployment.md) | Локальный запуск, Docker Compose, сеть и устранение проблем. |
+| [Общая рассылка](chat-broadcast.md) | Контракт HTTP/WebSocket и ограничения доставки. |
 | [План релизов](release-plan.md) | График планируемых версий и сроков. |
 | [Трассируемость требований](requirements/traceability.md) | Требования, модули, тесты и незакрытые интеграции. |
+| [Статический анализ](quality/static-analysis.md) | Результаты Ruff, состояние проверки SonarQube и применимость Checkstyle. |
 | [ADR-0001 — стек](adr/ADR-0001-technology-stack.md) | Версии технологий и причины выбора. |
 | [ADR-0002 — архитектура](adr/ADR-0002-modular-monolith.md) | Сравнение архитектур, риски и границы сервисов. |
 | [C4 — контекст](c4/c4-context.puml) | Уровень 1: акторы и внешние системы. |

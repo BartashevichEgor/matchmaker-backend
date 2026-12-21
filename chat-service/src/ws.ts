@@ -93,28 +93,7 @@ export async function registerWebSocket(app: FastifyInstance, pool: DbPool, back
             if (access.current_user_id !== session.userId) return error(socket, 'forbidden', 4403);
             const result = await insertMessage(pool, session.conversationId, session.userId, sendEvent.data.client_message_id, sendEvent.data.body);
             emit(socket, { type: 'message_ack', client_message_id: sendEvent.data.client_message_id, duplicate: result.duplicate, message: publicMessage(result.message) });
-            if (!result.duplicate) {
-              const payload = JSON.stringify({ type: 'message', message: publicMessage(result.message) });
-              for (const recipient of peers.get(session.conversationId) ?? []) {
-                const target = recipient.socket;
-                if (target.readyState !== target.OPEN) continue;
-                if (recipient.session !== session) {
-                  try {
-                    const recipientAccess = await authorizeAgain(backend, recipient.session);
-                    if (recipientAccess.current_user_id !== recipient.session.userId) {
-                      error(target, 'forbidden', 4403);
-                      continue;
-                    }
-                  } catch (recipientError) {
-                    const status = recipientError instanceof BackendError ? recipientError.status : 503;
-                    error(target, status === 403 || status === 404 ? 'forbidden' : status === 401 ? 'unauthorized' : 'unavailable', status === 401 ? 4401 : status === 403 || status === 404 ? 4403 : 1011);
-                    continue;
-                  }
-                }
-                if (target.bufferedAmount > 1_000_000) target.close(1013, 'slow_consumer');
-                else target.send(payload);
-              }
-            }
+            if (!result.duplicate) await publishConversationMessage(backend, publicMessage(result.message), session);
           } catch (cause) {
             if (cause instanceof MessageConflict) return error(socket, 'invalid_message');
             if (cause instanceof BackendError) {
@@ -156,4 +135,30 @@ async function authorizeAgain(backend: Backend, session: Session, sending = fals
     : await backend.getChatAccess(session.matchId, session.token);
   if (access.expires_at && Date.parse(access.expires_at) <= Date.now()) throw new BackendError(401);
   return access;
+}
+
+export async function publishConversationMessage(backend: Backend, message: ReturnType<typeof publicMessage>, sender?: Session) {
+  const payload = JSON.stringify({ type: 'message', message });
+  for (const recipient of peers.get(message.conversation_id) ?? []) {
+    const target = recipient.socket;
+    if (target.readyState !== target.OPEN) continue;
+    if (recipient.session !== sender) {
+      try {
+        const access = await authorizeAgain(backend, recipient.session);
+        if (access.current_user_id !== recipient.session.userId) {
+          error(target, 'forbidden', 4403);
+          continue;
+        }
+      } catch (cause) {
+        const status = cause instanceof BackendError ? cause.status : 503;
+        error(target, status === 403 || status === 404 ? 'forbidden' : status === 401 ? 'unauthorized' : 'unavailable', status === 401 ? 4401 : status === 403 || status === 404 ? 4403 : 1011);
+        continue;
+      }
+    }
+    if (target.readyState !== target.OPEN) continue;
+    if (target.bufferedAmount > 1_000_000) target.close(1013, 'slow_consumer');
+    else {
+      try { target.send(payload); } catch { target.terminate(); }
+    }
+  }
 }

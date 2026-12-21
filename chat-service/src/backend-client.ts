@@ -58,6 +58,18 @@ export function createBackendClient(baseUrl: string, timeoutMs: number, fetchImp
   }
 
   return {
+    async getCurrentUser(token: string) {
+      const result = await request('/users/me', token);
+      const parsed = z.object({
+        id: z.number().int().positive(),
+        username: z.string().min(1),
+        is_active: z.boolean(),
+        is_verified: z.boolean(),
+      }).safeParse(result);
+      if (!parsed.success) throw new BackendError(502);
+      if (!parsed.data.is_active || !parsed.data.is_verified) throw new BackendError(403);
+      return { id: parsed.data.id, name: parsed.data.username };
+    },
     getChatAccess(matchId: number, token: string) {
       return getChatAccess('/matches/' + matchId + '/chat-access', matchId, token);
     },
